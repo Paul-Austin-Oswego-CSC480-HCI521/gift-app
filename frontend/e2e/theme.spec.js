@@ -94,6 +94,62 @@ test.describe("theme", () => {
   });
 });
 
+test.describe("theme across pages", () => {
+  // Every signed-in page boots the theme itself (src/app/boot.js), so a page that forgets to will
+  // show light here even though the dashboard tests above pass.
+  const signedInPages = ["/dashboard", "/full-preferences", "/my-wishlist", "/people", "/upcoming-dates"];
+
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+    await page.emulateMedia({ colorScheme: "light" });
+  });
+
+  test("carries a chosen theme to the next page through the side nav", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByTestId("theme-switcher-dark-item").click();
+    await expectDark(page);
+
+    await page.getByTestId("side-nav-people-link").click();
+    await expect(page).toHaveURL(/\/people$/);
+    await expectDark(page);
+    await expect(tab(page, "Dark")).toHaveAttribute("aria-selected", "true");
+  });
+
+  for (const path of signedInPages) {
+    test(`applies a saved dark choice on ${path} and shows it in the switcher`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+      await page.goto(path);
+      await expectDark(page);
+      await expect(tab(page, "Dark")).toHaveAttribute("aria-selected", "true");
+    });
+  }
+});
+
+test.describe("theme on signed-out pages", () => {
+  // No side nav, so no switcher: the inline <head> script alone applies the saved or OS theme.
+  const signedOutPages = [
+    ["login", "/", "login-page"],
+    ["create account", "/create-account", "create-account-page"],
+  ];
+
+  for (const [name, path, testId] of signedOutPages) {
+    test(`${name} uses a saved dark choice`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.goto(path);
+      await expect(page.getByTestId(testId)).toBeVisible();
+      await expectDark(page);
+    });
+
+    test(`${name} follows a dark OS when nothing is saved`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto(path);
+      await expect(page.getByTestId(testId)).toBeVisible();
+      await expectDark(page);
+    });
+  }
+});
+
 test.describe("theme before the app loads", () => {
   // The inline script in the shared <head> must apply dark before first paint. Block every app
   // script so only that inline script can have set the theme, which is what stops a light flash.
