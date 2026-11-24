@@ -309,7 +309,8 @@ body,
      on a white page, i.e. the same value as --cds-background. Kept as its own token so a card
      stays that colour if the page background ever moves, like --side-nav-background. */
   --card-background: #FCFBF4;
-  --card-hover-background: #E0F0E8; /* row hover on --card-background (data tables); same as --cds-layer-hover-01, so light is unchanged. Dark warms it, see brand-theme-dark.css */
+  --table-row-background: #F5F2E6; /* data table rows: the tile's cream hue (#FCFBF4), one step further from the white page, so the rows stand off the tile instead of matching it. Same logic as dark, where each step is lighter (see brand-theme-dark.css) */
+  --card-hover-background: #EDE9D9; /* table row hover: same hue, one step further again. Was the sage #E0F0E8, warmed to match */
   --card-heading: #1C544A; /* 8.38:1 on --card-background; the brand green, same as --cds-button-primary */
 
   /* Tile (see the cds-tile rule above). Defined here, not just defaulted in var() fallbacks, so a light

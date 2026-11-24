@@ -75,7 +75,8 @@
   --cds-layer-accent-hover-02: #4A5A52;
 
   --card-background: #26231D; /* same warm as --tile-background, so what sits inside a tile (the wish list table, modals) reads as part of it. Was the sage layer-01 #222A26, which made the table rows a cool block on the warm tile */
-  --card-hover-background: #312D25; /* row hover on --card-background (data tables), same as --tile-hover-background */
+  --table-row-background: #322E26; /* data table rows: the tile's warm hue, one step further from the page (lighter here; darker in light, where the page is white), so the rows stand off the tile instead of blending into it */
+  --card-hover-background: #3D3830; /* table row hover: same hue, one step lighter again */
   --tile-background: #26231D; /* warm, not the sage --card-background: lifted above the page (#100F0B) and the chrome (#191813) in the same warm hue family */
   --tile-hover-background: #312D25; /* warm hover for clickable tiles, so hovering does not flash the sage --cds-layer-hover-01 */
   --tile-shadow-color: #1C544A; /* the brand green moved here from the tile fill; the same green as --cds-button-primary */
