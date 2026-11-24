@@ -172,6 +172,18 @@ stable selectors through `data-testid` hooks; see
 [Test hooks](carbon-conventions.md#test-hooks-data-testid). Unit tests, Storybook story tests and e2e
 tests are separate layers: the Vitest `storybook` project above only checks that stories render.
 
+## Visual regression (Happo)
+
+Happo screenshots the Storybook stories in the light theme on pull requests to `develop` and `main`,
+and on pushes to those branches, which keeps the baseline current. Screenshots are metered, so a run only
+captures the stories its changes can reach and reuses the rest from the baseline:
+`scripts/happo-changed-stories.mjs` follows each story's imports and lists the affected story files.
+To preview what a branch would capture, run `node scripts/happo-changed-stories.mjs origin/develop`.
+A change to `.storybook/`, anything `preview.js` loads (the shared theme CSS), `package.json` or
+`happo.config.mjs` captures everything. CSS scoped only to the dark theme is ignored. Draft PRs are
+skipped. If the baseline ever looks stale, run the Happo workflow by hand from the Actions tab for a full
+capture. Keep stories cheap: each exported story is one screenshot per Happo target.
+
 ## Scope: what this does *not* cover
 
 Full Stack owns unit/function testing (this doc); QA owns the end-to-end system workflows, smoke
