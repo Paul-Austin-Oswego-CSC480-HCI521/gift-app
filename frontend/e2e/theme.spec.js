@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect, signIn } from "./fixtures/index.js";
 
 // Dark mode: Light / Dark / System control at the bottom of the side nav. System (the default)
@@ -147,6 +148,44 @@ test.describe("theme on signed-out pages", () => {
       await expect(page.getByTestId(testId)).toBeVisible();
       await expectDark(page);
     });
+  }
+});
+
+test.describe("color contrast", () => {
+  // axe's color-contrast rule on each real page, in both themes, with the mocked data loaded. The
+  // Storybook dark run checks components one story at a time; this checks them composed into pages,
+  // on the page background, which is where a dark-only token mistake usually shows up. axe already
+  // skips disabled controls, so there is nothing to exempt here.
+  const pages = [
+    { path: "/", testId: "login-page", signedIn: false },
+    { path: "/create-account", testId: "create-account-page", signedIn: false },
+    { path: "/dashboard", testId: "dashboard-page", signedIn: true },
+    { path: "/full-preferences", testId: "full-preferences-page", signedIn: true },
+    { path: "/my-wishlist", testId: "my-wishlist-page", signedIn: true },
+    { path: "/people", testId: "people-page", signedIn: true },
+    { path: "/upcoming-dates", testId: "upcoming-dates-page", signedIn: true },
+  ];
+
+  // One line per failing element, so the CI log says what to fix without opening the report.
+  const describe = (violations) =>
+    violations
+      .flatMap((v) => v.nodes.map((n) => `${n.target.flat().join(" >> ")}: ${n.any[0]?.message ?? v.help}`))
+      .join("\n");
+
+  for (const theme of ["light", "dark"]) {
+    for (const { path, testId, signedIn } of pages) {
+      test(`${path} has no contrast failures in ${theme}`, async ({ page }) => {
+        if (signedIn) await signIn(page);
+        await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+        await page.goto(path);
+        await expect(page.getByTestId(testId)).toBeVisible();
+        await (theme === "dark" ? expectDark(page) : expectLight(page));
+        await page.waitForLoadState("networkidle");
+
+        const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+        expect(violations, describe(violations)).toEqual([]);
+      });
+    }
   }
 });
 

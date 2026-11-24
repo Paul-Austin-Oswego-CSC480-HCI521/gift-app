@@ -238,7 +238,7 @@ npm run lint:carbon     # Carbon-first + Carbon attribute checks, also runs in C
 npm run test:unit
 npm run test:storybook  # runs every story and its play function in a browser
 npm run test:storybook:dark  # the same in the dark theme, and fails on color-contrast violations
-npm run test:e2e        # Playwright, includes the dark mode flow (e2e/theme.spec.js)
+npm run test:e2e        # Playwright: the dark mode flow and axe color-contrast on every page in light and dark (e2e/theme.spec.js)
 npm run build
 ```
 
@@ -255,7 +255,7 @@ saying why. See `gift-login-form.stories.js`. Don't turn off other rules or exem
 rejects (3 violations per group). We can't change it from outside the shadow root. In any story that
 renders a radio group (including via `gift-modal`), disable only `aria-allowed-attr` with
 `parameters.a11y.config.rules` **and** set `parameters.happo.targets: ["chrome-large"]`, because
-Happo's `accessibility` target ignores the a11y config. Copy `carbonRadioAriaReadonly` from
+Happo's `accessibility` target (run locally with `npm run happo:a11y`, not in CI) ignores the a11y config. Copy `carbonRadioAriaReadonly` from
 `gift-modal.stories.js`. Renaming or adding a story shows these as "new" violations in Happo until
 the exemption is on it.
 
