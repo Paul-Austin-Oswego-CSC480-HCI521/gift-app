@@ -47,7 +47,7 @@ sideNavSheet.replaceSync(`
 `);
 
 // cds-content-switcher-item left-aligns its label inside the button, on an element that exposes no
-// part. Centre it, so Light / Dark / System sit in the middle of their sections. The :host() selector
+// part. Centre it, so the sun, moon and auto icons sit in the middle of their sections. The :host() selector
 // matches the specificity of Carbon's own button rule, which a plain class selector would lose to.
 const contentSwitcherItemSheet = new CSSStyleSheet();
 contentSwitcherItemSheet.replaceSync(`

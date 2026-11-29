@@ -1,15 +1,21 @@
 import { LitElement, html } from "lit";
 import "@carbon/web-components/es/components/content-switcher/index.js";
+import { iconLoader } from "@carbon/web-components/es/globals/internal/icon-loader.js";
+import Sun16 from "@carbon/icons/es/light/16.js";
+import Moon16 from "@carbon/icons/es/moon/16.js";
+import Automatic16 from "@carbon/icons/es/automatic/16.js";
 import { THEME_CHANGE_EVENT, getPreference, setPreference } from "../../../theme/theme.js";
 
+// [value, icon, tooltip text]. The tooltip text is also the accessible name of the icon-only tab.
 const options = [
-  ["light", "Light"],
-  ["dark", "Dark"],
-  ["system", "System"],
+  ["light", Sun16, "Light"],
+  ["dark", Moon16, "Dark"],
+  ["system", Automatic16, "Auto: use your system settings"],
 ];
 
-// Light / Dark / System control, composed from Carbon's cds-content-switcher so it keeps Carbon's
-// tab roles, arrow-key handling and focus styles. "System" follows the OS setting and is the default.
+// Sun / moon / auto control, composed from Carbon's cds-content-switcher so it keeps Carbon's
+// tab roles, arrow-key handling and focus styles. Each item is icon-only (Carbon's `icon` attribute)
+// and shows a Carbon tooltip on hover and keyboard focus. "Auto" follows the OS setting and is the default.
 //
 // The theme itself lives in src/theme/theme.js; this element only reads and sets the preference. It
 // listens for THEME_CHANGE_EVENT so it stays correct if the theme changes elsewhere.
@@ -53,9 +59,11 @@ export class ThemeSwitcher extends LitElement {
         selected-index=${options.findIndex(([value]) => value === this.preference)}
         aria-label="Color theme" @cds-content-switcher-selected=${(event) => this._select(event)}>
         ${options.map(
-          ([value, label]) => html`
-            <cds-content-switcher-item data-testid="theme-switcher-${value}-item" value=${value}>
-              ${label}
+          ([value, icon, label]) => html`
+            <cds-content-switcher-item data-testid="theme-switcher-${value}-item" value=${value} icon>
+              ${iconLoader(icon, { "aria-hidden": "true" })}
+              <span class="visually-hidden">${label}</span>
+              <span slot="tooltip-content">${label}</span>
             </cds-content-switcher-item>
           `
         )}

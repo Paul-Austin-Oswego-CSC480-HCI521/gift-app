@@ -24,11 +24,18 @@ const picked = (switcher) =>
 it("is built on Carbon's content switcher with an accessible name and the three options", async () => {
   const switcher = await renderSwitcher();
   expect(switcher.querySelector("cds-content-switcher")).toHaveAttribute("aria-label", "Color theme");
-  const labels = [...switcher.querySelectorAll("cds-content-switcher-item")].map((i) => i.textContent.trim());
-  expect(labels).toEqual(["Light", "Dark", "System"]);
+  const items = [...switcher.querySelectorAll("cds-content-switcher-item")];
+  expect(items.map((i) => i.getAttribute("value"))).toEqual(["light", "dark", "system"]);
+  // Icon-only items: each has a Carbon tooltip, and Auto explains that it follows the system.
+  expect(items.every((i) => i.hasAttribute("icon") && i.querySelector("svg"))).toBe(true);
+  expect(items.map((i) => i.querySelector('[slot="tooltip-content"]').textContent.trim())).toEqual([
+    "Light",
+    "Dark",
+    "Auto: use your system settings",
+  ]);
 });
 
-it("starts on System when nothing is saved", async () => {
+it("starts on Auto when nothing is saved", async () => {
   expect(picked(await renderSwitcher())).toBe("system");
 });
 

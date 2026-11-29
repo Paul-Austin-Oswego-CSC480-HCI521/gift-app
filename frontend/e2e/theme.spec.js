@@ -25,14 +25,14 @@ test.describe("theme", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/dashboard");
     await expectDark(page);
-    await expect(tab(page, "System")).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, "Auto: use your system settings")).toHaveAttribute("aria-selected", "true");
   });
 
   test("follows an OS set to light when nothing is saved", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/dashboard");
     await expectLight(page);
-    await expect(tab(page, "System")).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, "Auto: use your system settings")).toHaveAttribute("aria-selected", "true");
   });
 
   test("keeps a chosen theme after a reload, even against the OS setting", async ({ page }) => {
