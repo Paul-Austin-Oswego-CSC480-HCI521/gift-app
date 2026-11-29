@@ -55,9 +55,21 @@ contentSwitcherItemSheet.replaceSync(`
     justify-content: center;
     text-align: center;
   }
-  /* Icon-only items wrap the button in a cds-tooltip; let it fill the item. */
-  :host(cds-content-switcher-item) cds-tooltip,
-  :host(cds-content-switcher-item) .cds--popover-container {
+  /* Icon-only items wrap the button in a cds-tooltip; let it and its button fill the item. */
+  :host(cds-content-switcher-item) cds-tooltip {
+    display: block;
+    inline-size: 100%;
+  }
+  :host(cds-content-switcher-item) .cds--content-switcher-btn {
+    inline-size: 100%;
+  }
+`);
+
+// The tooltip's own popover container (an inline-block inside cds-tooltip's shadow root, which no
+// part reaches) is what sizes the icon-only button. Stretch it, only inside content switcher items.
+const switcherTooltipSheet = new CSSStyleSheet();
+switcherTooltipSheet.replaceSync(`
+  .cds--popover-container {
     display: block;
     inline-size: 100%;
   }
@@ -73,6 +85,15 @@ function upgrade(element) {
   const elementSheet = SHEETS[element.localName] ?? sheet;
   if (root && !root.adoptedStyleSheets.includes(elementSheet)) {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, elementSheet];
+  }
+  if (element.localName === "cds-content-switcher-item") {
+    // The item renders its cds-tooltip after this runs, so wait for the first render.
+    element.updateComplete?.then(() => {
+      const tooltipRoot = element.shadowRoot?.querySelector("cds-tooltip")?.shadowRoot;
+      if (tooltipRoot && !tooltipRoot.adoptedStyleSheets.includes(switcherTooltipSheet)) {
+        tooltipRoot.adoptedStyleSheets = [...tooltipRoot.adoptedStyleSheets, switcherTooltipSheet];
+      }
+    });
   }
 }
 
