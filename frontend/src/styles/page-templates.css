@@ -62,6 +62,13 @@
   inline-size: 100%;
 }
 
+/* The three icon-only items share the switcher's full width, so Carbon's own outline hugs them
+   instead of surrounding an empty area to the right of the last one. */
+.page-sidenav-footer cds-content-switcher-item {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
 /* Three labels (Light / Dark / System) must fit the 12rem side nav. Carbon pads each item from this
    layout token, which is set on both the switcher and its items because the items define it too. */
 .page-sidenav-footer cds-content-switcher,

@@ -55,6 +55,12 @@ contentSwitcherItemSheet.replaceSync(`
     justify-content: center;
     text-align: center;
   }
+  /* Icon-only items wrap the button in a cds-tooltip; let it fill the item. */
+  :host(cds-content-switcher-item) cds-tooltip,
+  :host(cds-content-switcher-item) .cds--popover-container {
+    display: block;
+    inline-size: 100%;
+  }
 `);
 
 const SHEETS = {
