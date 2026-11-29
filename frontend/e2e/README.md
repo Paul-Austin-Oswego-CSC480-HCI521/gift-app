@@ -11,7 +11,8 @@ npx playwright install chromium   # once, downloads the browser
 npm run test:e2e                  # run everything, headless (starts the dev server for you)
 npm run test:e2e:ui               # UI mode: pick tests, watch them run, time-travel through steps
 npx playwright test login         # only files matching "login"
-npx playwright test --headed      # watch a real browser window
+npx playwright test --headed      # watch a real browser window (Codespace: open the port 6080 Desktop tab, password vscode; it is blank until a browser is running)
+npm run record -- <scenario>      # open the app with mock data and the Inspector to record a test (npm run record -- --list shows scenarios)
 npm run test:e2e:all              # mocked tests, then the live tests (by hand, when the server is awake; never in CI)
 npx playwright codegen http://localhost:5173   # record clicks and get locator suggestions
 npx playwright show-report        # open the HTML report from the last run
