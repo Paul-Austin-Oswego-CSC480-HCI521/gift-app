@@ -11,6 +11,18 @@ async function renderNav(attrs = "") {
   return nav;
 }
 
+// The theme switcher's Carbon tooltips render a tick after the nav does. Carbon's tooltips listen for
+// document clicks and read their shadow slot, so let them finish rendering before a test clicks.
+async function settleThemeSwitcher(nav) {
+  const switcher = nav.querySelector("gift-theme-switcher");
+  await switcher.updateComplete;
+  const items = [...switcher.querySelectorAll("cds-content-switcher-item")];
+  await Promise.all(items.map((item) => item.updateComplete));
+  await Promise.all(
+    items.map((item) => item.shadowRoot?.querySelector("cds-tooltip")?.updateComplete)
+  );
+}
+
 const labels = (nav) =>
   [...nav.querySelectorAll("cds-side-nav-link")].map((link) => link.textContent.trim());
 
@@ -37,6 +49,7 @@ it("keeps decorative icons out of the accessibility tree", async () => {
 
 it("navigates to the correct page when clicked", async () => {
   const nav = await renderNav();
+  await settleThemeSwitcher(nav);
 
   // Mock window.location so it doesn't try to actually redirect during the test
   const originalLocation = window.location;
