@@ -15,7 +15,7 @@ const links = [
 // The app's side navigation, composed from Carbon's cds-side-nav so it keeps Carbon's
 // landmark/aria roles, keyboard handling and focus styles. The look comes from the
 // cds-side-nav rules in brand-theme.css and the .page-sidenav-footer rules in
-// page-templates.css. The Light / Dark / System theme control is pinned below the links.
+// page-templates.css. The sun / moon / auto theme control is pinned below the links.
 //
 // It renders into the light DOM (no shadow root) on purpose: those page-level rules, and
 // carbon-shape-overrides.js, can only reach cds-side-nav when it is in the document tree.

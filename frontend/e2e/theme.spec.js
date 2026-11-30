@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, signIn } from "./fixtures/index.js";
 
-// Dark mode: Light / Dark / System control at the bottom of the side nav. System (the default)
+// Dark mode: sun / moon / auto icon control at the bottom of the side nav. Auto (the default)
 // follows the OS; an explicit choice is remembered in localStorage ("theme").
 
 const body = (page) => page.locator("body");

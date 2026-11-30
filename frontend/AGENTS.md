@@ -150,7 +150,7 @@ domain event (`login-submit`).
   `<body data-carbon-theme="brand">`. Stories are the exception: the decorator in
   `.storybook/preview.js` wraps each one in a `<div>` with the theme class and attribute (and the
   toolbar switches light/dark/system), so do not add them in a story. In the app the theme is set
-  for you by `src/theme/theme.js` (Light / Dark / System switcher in the side nav): do not set
+  for you by `src/theme/theme.js` (sun / moon / auto icon switcher in the side nav; Auto follows the system): do not set
   `cds--g100` or `brand-dark` in a page or component.
 - Headings use Outfit (`--font-family-heading`). `brand-theme.css` applies it to `h1`-`h6` and
   `cds--type-heading-*` in the page, but those rules cannot reach inside a shadow root: a `gift-*`
