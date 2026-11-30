@@ -35,6 +35,10 @@ page should need **no page CSS file and no `<style>`**:
    The component's own `css` should be small: a grid for the section and a few Figma-specific sizes
    (comment each one with its Figma value). If a rule would help a second page, put it in a shared
    module in `src/styles/` instead, as above.
+   Wrap the `<h1>` and the controls that should stay in view (search, Add button, breadcrumb, Save) in
+   `<header class="page-header">`. `pageContentStyles` makes it sticky under the fixed `cds-header` and
+   full width, so the title and controls do not scroll away. Do not restyle it per page; see
+   `docs/frontend-structure.md#sticky-page-header`.
 3. **The component only renders what it is given** (`loading`, `error`, and data as properties) and
    emits domain events. It does no `fetch`. This keeps stories and unit tests offline.
 4. **The page script does the I/O**: `import "../app/boot-authed.js"`, fetch with `apiFetch`, assign
