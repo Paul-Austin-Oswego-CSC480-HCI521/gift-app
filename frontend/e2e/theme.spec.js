@@ -189,6 +189,59 @@ test.describe("color contrast", () => {
   }
 });
 
+// WCAG 1.4.13 (content on hover or focus): the icon tooltips open on keyboard focus, can be dismissed
+// with Escape without moving focus, and close when focus leaves.
+test.describe("theme switcher tooltips", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+    await page.goto("/dashboard");
+  });
+
+  const tooltip = (page, value) => page.getByTestId(`theme-switcher-${value}-item`).locator("cds-tooltip");
+  const isOpen = (page, value) => tooltip(page, value).evaluate((el) => el.open);
+
+  test("opens on keyboard focus with the tooltip text", async ({ page }) => {
+    // Tab lands on the selected item (Auto, the default); the arrow keys then move to its neighbour.
+    await page.getByTestId("theme-switcher-system-item").getByRole("tab").focus();
+    await expect.poll(() => isOpen(page, "system")).toBe(true);
+    await expect(page.getByTestId("theme-switcher-system-item").locator('[slot="tooltip-content"]')).toHaveText(
+      "Auto: use your system settings"
+    );
+
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(() => isOpen(page, "dark")).toBe(true);
+    await expect(page.getByTestId("theme-switcher-dark-item").locator('[slot="tooltip-content"]')).toBeVisible();
+    await expect.poll(() => isOpen(page, "system")).toBe(false);
+  });
+
+  test("Escape dismisses the tooltip and keeps focus on the tab", async ({ page }) => {
+    const auto = page.getByTestId("theme-switcher-system-item").getByRole("tab");
+    await auto.focus();
+    await expect.poll(() => isOpen(page, "system")).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect.poll(() => isOpen(page, "system")).toBe(false);
+    await expect(auto).toBeFocused();
+  });
+
+  test("closes when focus leaves the switcher", async ({ page }) => {
+    await page.getByTestId("theme-switcher-system-item").getByRole("tab").focus();
+    await expect.poll(() => isOpen(page, "system")).toBe(true);
+
+    await page.locator("body").click({ position: { x: 600, y: 300 } });
+    await expect.poll(() => isOpen(page, "system")).toBe(false);
+  });
+
+  test("stays open while the pointer moves onto the tooltip itself", async ({ page }) => {
+    await page.getByTestId("theme-switcher-system-item").hover();
+    await expect.poll(() => isOpen(page, "system")).toBe(true);
+
+    await page.getByTestId("theme-switcher-system-item").locator('[slot="tooltip-content"]').hover();
+    await page.waitForTimeout(400); // longer than Carbon's 100ms leave delay
+    expect(await isOpen(page, "system")).toBe(true);
+  });
+});
+
 test.describe("theme before the app loads", () => {
   // The inline script in the shared <head> must apply dark before first paint. Block every app
   // script so only that inline script can have set the theme, which is what stops a light flash.

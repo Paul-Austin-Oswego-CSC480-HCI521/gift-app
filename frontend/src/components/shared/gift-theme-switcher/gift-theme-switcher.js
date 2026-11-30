@@ -34,6 +34,31 @@ export class ThemeSwitcher extends LitElement {
     this._sync = () => {
       this.preference = getPreference();
     };
+    // WCAG 1.4.13: Escape dismisses an open tooltip without moving focus. Carbon's cds-tooltip does not
+    // do this for these items (its Escape handling is gated on a flag that is false here), so do it here.
+    this._onKeydown = (event) => {
+      if (event.key === "Escape") this._tooltips().forEach((tooltip) => (tooltip.open = false));
+    };
+  }
+
+  // The cds-tooltip inside each item's shadow root.
+  _tooltips() {
+    return [...this.querySelectorAll("cds-content-switcher-item")]
+      .map((item) => item.shadowRoot?.querySelector("cds-tooltip"))
+      .filter(Boolean);
+  }
+
+  // WCAG 1.4.13: the pointer can move from the icon onto the tooltip without it closing. Carbon only
+  // listens for the pointer leaving the icon, which starts its close timer; entering the tooltip text
+  // restarts Carbon's show routine, which cancels that timer, and leaving it starts the close timer.
+  async firstUpdated() {
+    const items = [...this.querySelectorAll("cds-content-switcher-item")];
+    await Promise.all(items.map((item) => item.updateComplete));
+    this._tooltips().forEach((tooltip) => {
+      const content = tooltip.querySelector("cds-tooltip-content");
+      content?.addEventListener("mouseenter", () => tooltip._showTooltip?.());
+      content?.addEventListener("mouseleave", () => tooltip._handleHoverOut?.());
+    });
   }
 
   createRenderRoot() {
@@ -44,10 +69,12 @@ export class ThemeSwitcher extends LitElement {
     super.connectedCallback();
     this._sync();
     window.addEventListener(THEME_CHANGE_EVENT, this._sync);
+    window.addEventListener("keydown", this._onKeydown);
   }
 
   disconnectedCallback() {
     window.removeEventListener(THEME_CHANGE_EVENT, this._sync);
+    window.removeEventListener("keydown", this._onKeydown);
     super.disconnectedCallback();
   }
 
