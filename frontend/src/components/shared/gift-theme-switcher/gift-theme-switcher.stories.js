@@ -8,7 +8,7 @@ import "../../../styles/page-templates.css";
 // this story only shows the control itself.
 export default {
   title: "Custom Components/Theme Switcher",
-  render: () => html`<div style="inline-size: 12rem;"><gift-theme-switcher></gift-theme-switcher></div>`,
+  render: () => html`<div class="page-sidenav-footer" style="inline-size: 12rem;"><gift-theme-switcher></gift-theme-switcher></div>`,
 };
 
 export const Default = {};

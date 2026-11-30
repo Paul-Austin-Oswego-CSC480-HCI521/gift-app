@@ -6,11 +6,13 @@ import Moon16 from "@carbon/icons/es/moon/16.js";
 import Automatic16 from "@carbon/icons/es/automatic/16.js";
 import { THEME_CHANGE_EVENT, getPreference, setPreference } from "../../../theme/theme.js";
 
-// [value, icon, tooltip text]. The tooltip text is also the accessible name of the icon-only tab.
+// [value, icon, tooltip text, tooltip alignment]. The tooltip text is also the accessible name of the
+// icon-only tab. The last item's tooltip is long and the switcher sits against the side nav's right
+// edge, so it is aligned to the trigger's right edge and grows leftwards instead of being clipped.
 const options = [
-  ["light", Sun16, "Light"],
-  ["dark", Moon16, "Dark"],
-  ["system", Automatic16, "Auto: use your system settings"],
+  ["light", Sun16, "Light", "top"],
+  ["dark", Moon16, "Dark", "top"],
+  ["system", Automatic16, "Auto: use your system settings", "top-right"],
 ];
 
 // Sun / moon / auto control, composed from Carbon's cds-content-switcher so it keeps Carbon's
@@ -59,8 +61,8 @@ export class ThemeSwitcher extends LitElement {
         selected-index=${options.findIndex(([value]) => value === this.preference)}
         aria-label="Color theme" @cds-content-switcher-selected=${(event) => this._select(event)}>
         ${options.map(
-          ([value, icon, label]) => html`
-            <cds-content-switcher-item data-testid="theme-switcher-${value}-item" value=${value} icon>
+          ([value, icon, label, align]) => html`
+            <cds-content-switcher-item data-testid="theme-switcher-${value}-item" value=${value} align=${align} icon>
               ${iconLoader(icon, { "aria-hidden": "true" })}
               <span class="visually-hidden">${label}</span>
               <span slot="tooltip-content">${label}</span>
