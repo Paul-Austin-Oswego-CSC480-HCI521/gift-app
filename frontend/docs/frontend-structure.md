@@ -46,6 +46,31 @@ A logged-in page needs one HTML file and one script.
    a token, then loads the theme and shell). Then import the components the page uses and add its wiring.
    Logged-out pages (login, create account, 404) load `/src/index.js` plus their own script and never `boot-authed.js`.
 3. If it belongs in the side nav, add it to `src/config/routes.js` and an icon in `gift-side-nav`.
+   Keep the route `label` short: the side nav is 12rem wide. Pass the page's route key as `active`
+   in the `app-shell` include so its link is highlighted.
+4. **Keep the title and controls in view.** In the page component, wrap the `<h1>` and anything that
+   should stay visible while scrolling (search, Add button, breadcrumb, Save) in
+   `<header class="page-header">`. `pageContentStyles` makes it sticky and full width; see
+   [Sticky page header](#sticky-page-header).
+
+## Sticky page header
+
+`cds-header` and `cds-side-nav` are `position: fixed`, so they always stay in view. A page's title
+and controls stay in view too, through the shared `.page-header` rule in `src/styles/page-content.js`:
+
+- It is `position: sticky; top: 3rem`, directly under the 3rem `cds-header`. `3rem` is also where the
+  header sits at rest, so it does not shift when it sticks. Do not change one without the other.
+- A negative margin and matching padding pull its opaque background over `.page-main`'s 2rem padding,
+  top and sides, so scrolling content never shows beside or above it. It stays inside `.page-main`,
+  so there is no horizontal scroll.
+- `z-index: 100` keeps it above Carbon controls scrolling underneath (a `cds-search` icon, for
+  example) and below the shell (`cds-header`, `cds-side-nav`: 8000).
+- Put the whole header (title, controls, breadcrumb) inside it. Anything left above it would be
+  covered by its background. To change the spacing between its parts, set `gap` on `.page-header` in
+  the component (see `gift-people-profile`), not on the title.
+- In Storybook, the Page Layouts `frame()` is a viewport-height transformed box (it contains the
+  fixed header and side nav) with the page scrolling in an inner element, so they stay in view on a
+  long page as they do in the app.
 
 There is no config to edit: `vite.config.js` builds every `*.html` under `pages/`, so a new file is
 picked up automatically (nested paths such as `pages/gifts/add-gift.html` become `/gifts/add-gift`).
