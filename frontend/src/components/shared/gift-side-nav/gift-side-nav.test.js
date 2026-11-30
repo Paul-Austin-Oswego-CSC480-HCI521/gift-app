@@ -60,3 +60,11 @@ it("navigates to the correct page when clicked", async () => {
   // Restore original window location object
   window.location = originalLocation;
 });
+
+it("marks Preferences active on the Full Preferences page", async () => {
+  const nav = await renderNav('active="preferences"');
+  const link = nav.querySelector('[data-testid="side-nav-preferences-link"]');
+  expect(link).toHaveAttribute("href", "/full-preferences");
+  expect(link).toHaveAttribute("active");
+  expect(link).toHaveAttribute("aria-current", "page");
+});

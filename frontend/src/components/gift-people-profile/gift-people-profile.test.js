@@ -67,3 +67,13 @@ describe("gift-people-profile", () => {
     expect(el.shadowRoot.textContent).toContain("Not provided");
   });
 });
+
+describe("gift-people-profile sticky header", () => {
+  it("keeps the breadcrumb, name and relationship in one sticky page header", async () => {
+    const el = await createProfile({ fullName: "Vanessa Maike", attributes: [], gifts: [] });
+    const header = el.shadowRoot.querySelector("header.page-header");
+    expect(header.querySelector('[data-testid="people-profile-breadcrumb"]')).not.toBeNull();
+    expect(header.querySelector("h1")).toHaveTextContent("Vanessa Maike");
+    expect(header.querySelector('[data-testid="people-profile-relationship"]')).not.toBeNull();
+  });
+});

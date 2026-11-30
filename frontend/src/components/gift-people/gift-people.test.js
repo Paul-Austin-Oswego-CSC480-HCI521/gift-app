@@ -175,3 +175,13 @@ describe("gift-people", () => {
     expect(handler).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("gift-people sticky header", () => {
+  it("keeps the title, search and Add Person button in one sticky page header", async () => {
+    const el = await renderPeople();
+    const header = el.shadowRoot.querySelector("header.page-header");
+    expect(header.querySelector("h1")).not.toBeNull();
+    expect(header.querySelector("cds-search")).not.toBeNull();
+    expect(header.querySelector("cds-button")).not.toBeNull();
+  });
+});
