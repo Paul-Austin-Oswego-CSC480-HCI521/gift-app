@@ -86,7 +86,7 @@ test.describe("theme", () => {
 
   test("is pinned to the bottom of the side nav, below the page links", async ({ page }) => {
     await page.goto("/dashboard");
-    const lastLink = await page.getByTestId("side-nav-dates-link").boundingBox();
+    const lastLink = await page.getByTestId("side-nav-preferences-link").boundingBox();
     const switcher = await page.getByTestId("theme-switcher").boundingBox();
     const viewportHeight = page.viewportSize().height;
     expect(switcher.y).toBeGreaterThan(lastLink.y + lastLink.height);

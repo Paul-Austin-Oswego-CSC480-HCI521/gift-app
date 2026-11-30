@@ -31,8 +31,10 @@ export class GiftMyWishlist extends LitElement {
 
   render() {
     return html`
-      <h1 data-testid="my-wishlist-heading">My Wish List</h1>
-      <gift-preferences-header></gift-preferences-header>
+      <header class="page-header">
+        <h1 data-testid="my-wishlist-heading">My Wish List</h1>
+        <gift-preferences-header></gift-preferences-header>
+      </header>
       <gift-wishlist-table
         data-testid="my-wishlist-table"
         .items=${this.items}

@@ -111,8 +111,14 @@ export class GiftingPeopleProfile extends LitElement {
         margin-bottom: 0.25rem;
       }
 
+      /* The breadcrumb, title and relationship are one sticky header (.page-header). Its own
+         margins give the spacing, so drop the shared flex gap. */
+      .page-header {
+        gap: 0;
+      }
+
       .relationship {
-        margin: 0 0 1.5rem;
+        margin: 0;
       }
 
       .preferences {
@@ -345,6 +351,7 @@ preference(...keys) {
 
 
     return html`
+      <header class="page-header">
       <div
         class="breadcrumb"
         data-testid="people-profile-breadcrumb"
@@ -361,6 +368,7 @@ preference(...keys) {
         Relationship:
         ${this.preference("relationship")}
       </p>
+      </header>
 
       <section
         class="preferences"

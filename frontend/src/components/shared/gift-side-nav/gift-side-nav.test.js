@@ -26,11 +26,11 @@ async function settleThemeSwitcher(nav) {
 const labels = (nav) =>
   [...nav.querySelectorAll("cds-side-nav-link")].map((link) => link.textContent.trim());
 
-it("is built on Carbon's side nav with an accessible name and all four links", async () => {
+it("is built on Carbon's side nav with an accessible name and all five links", async () => {
   const nav = await renderNav();
   expect(nav.querySelector("cds-side-nav")).toHaveAttribute("aria-label", "Gift App sidebar");
   expect(labels(nav)).toEqual([
-    "Dashboard", "My Wish List", "People", "Upcoming Dates",
+    "Dashboard", "My Wish List", "People", "Upcoming Dates", "Preferences",
   ]);
 });
 
@@ -58,7 +58,7 @@ it("navigates to the correct page when clicked", async () => {
 
   const controls = [...nav.querySelectorAll("cds-side-nav-link")];
 
-  const expectedRoutes = ["/dashboard", "/my-wishlist", "/people", "/upcoming-dates"];
+  const expectedRoutes = ["/dashboard", "/my-wishlist", "/people", "/upcoming-dates", "/full-preferences"];
   expect(controls).toHaveLength(expectedRoutes.length);
 
   for (let i = 0; i < controls.length; i++) {
