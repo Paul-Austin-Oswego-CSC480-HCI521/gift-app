@@ -59,7 +59,7 @@ test.describe("theme", () => {
     expect(await savedTheme(page)).toBe("light");
   });
 
-  test("goes back to following the OS when System is chosen, including live changes", async ({ page }) => {
+  test("goes back to following the OS when Auto is chosen, including live changes", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/dashboard");
     await page.getByTestId("theme-switcher-dark-item").click();
