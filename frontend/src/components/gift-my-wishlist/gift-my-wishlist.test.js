@@ -31,3 +31,12 @@ it("lets the table's wishlist-save event reach the page", async () => {
   );
   expect(saved).toHaveBeenCalledOnce();
 });
+
+it("keeps the title and the preferences header together in a sticky page header", async () => {
+  const el = document.createElement("gift-my-wishlist");
+  document.body.append(el);
+  await el.updateComplete;
+  const header = el.shadowRoot.querySelector("header.page-header");
+  expect(header.querySelector("h1")).not.toBeNull();
+  expect(header.querySelector("gift-preferences-header")).not.toBeNull();
+});

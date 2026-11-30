@@ -81,3 +81,11 @@ it("pins the theme switcher below the links", async () => {
   const items = nav.querySelector("cds-side-nav-items");
   expect(items.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+it("marks Preferences active on the Full Preferences page", async () => {
+  const nav = await renderNav('active="preferences"');
+  const link = nav.querySelector('[data-testid="side-nav-preferences-link"]');
+  expect(link).toHaveAttribute("href", "/full-preferences");
+  expect(link).toHaveAttribute("active");
+  expect(link).toHaveAttribute("aria-current", "page");
+});
