@@ -127,7 +127,7 @@ export class GiftQuickPreferences extends LitElement {
 
   render() {
     return html`
-      <header class="intro">
+      <header class="intro page-header">
         <h1 data-testid="quick-preferences-heading">Gift Preferences: Quick Set Up</h1>
         <p>
           Here is a quick way to fill out your basic preferences. You can add

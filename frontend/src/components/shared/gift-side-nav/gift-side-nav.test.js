@@ -14,11 +14,11 @@ async function renderNav(attrs = "") {
 const labels = (nav) =>
   [...nav.querySelectorAll("cds-side-nav-link")].map((link) => link.textContent.trim());
 
-it("is built on Carbon's side nav with an accessible name and all four links", async () => {
+it("is built on Carbon's side nav with an accessible name and all five links", async () => {
   const nav = await renderNav();
   expect(nav.querySelector("cds-side-nav")).toHaveAttribute("aria-label", "Gift App sidebar");
   expect(labels(nav)).toEqual([
-    "Dashboard", "My Wish List", "People", "All Gifts",
+    "Dashboard", "My Wish List", "People", "All Gifts", "Preferences",
   ]);
 });
 
@@ -45,16 +45,8 @@ it("navigates to the correct page when clicked", async () => {
 
   const controls = [...nav.querySelectorAll("cds-side-nav-link, cds-button")];
 
-  // Expected HTML file routes matching your component's navigation mapping
-  // Note: "Settings" has been removed from the navigation
-  const expectedRoutes = [
-    "/dashboard",
-    "/my-wishlist",
-    "/people",
-    "/all-gifts",
-    "/add-gift",
-    "/add-recipient"
-  ];
+  const expectedRoutes = ["/dashboard", "/my-wishlist", "/people", "/all-gifts", "/full-preferences"];
+  expect(controls).toHaveLength(expectedRoutes.length);
 
   for (let i = 0; i < controls.length; i++) {
     const control = controls[i];

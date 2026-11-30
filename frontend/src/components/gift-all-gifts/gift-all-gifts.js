@@ -188,7 +188,7 @@ export class GiftAllGifts extends LitElement {
     const visible = this._visibleDates();
 
     return html`
-      <h1 data-testid="all-gifts-heading">All Gifts</h1>
+      <header class="page-header"><h1 data-testid="all-gifts-heading">All Gifts</h1></header>
 
       <div role="status" aria-live="polite" data-testid="all-gifts-loading">
         ${this.loading

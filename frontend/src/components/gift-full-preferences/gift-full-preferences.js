@@ -28,7 +28,7 @@ export class GiftFullPreferences extends LitElement {
     .wide { grid-column: 1 / -1; }
     h2 { margin: 0; padding-block-end: var(--cds-spacing-03, .5rem); border-bottom: 1px solid var(--cds-border-subtle); font-family: var(--font-family-heading); font-size: var(--cds-heading-03-font-size, 1.25rem); font-weight: 400; }
     .fields { display: flex; flex-direction: column; gap: var(--cds-spacing-05, 1rem); }
-    .sticky-header { position: sticky; top: 3rem; z-index: 1; background: var(--cds-background); display: flex; flex-direction: column; gap: var(--cds-spacing-05, 1rem); padding-block: var(--cds-spacing-04, .75rem); }
+    .title-row { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-spacing-05, 1rem); } /* title flush left, Save Preferences flush right */
     .save { align-self: flex-start; }
     @media (max-width: 42rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
   `];
@@ -60,8 +60,8 @@ export class GiftFullPreferences extends LitElement {
     </cds-select>`;
   }
   render() {
-    return html`<cds-link data-testid="full-preferences-wishlist-link" href=${routes.wishlist.path}>My Wish List</cds-link>
-      <header class="sticky-header"><h1 data-testid="full-preferences-heading">Your Gift Preferences</h1>${this._saveButton("top")}</header>
+    return html`
+      <header class="page-header"><cds-link data-testid="full-preferences-wishlist-link" href=${routes.wishlist.path}>My Wish List</cds-link><div class="title-row"><h1 data-testid="full-preferences-heading">Your Gift Preferences</h1>${this._saveButton("top")}</div></header>
       ${this.loading ? html`<div role="status" data-testid="full-preferences-loading"><cds-inline-loading description="Loading preferences"></cds-inline-loading></div>` : nothing}
       ${this.error ? html`<cds-inline-notification open data-testid="full-preferences-error-banner" kind="error" title="Preferences could not be saved or loaded" subtitle=${this.error} hide-close-button></cds-inline-notification>` : nothing}
       ${this.message ? html`<cds-inline-notification open data-testid="full-preferences-success-banner" kind="success" title=${this.message} hide-close-button></cds-inline-notification>` : nothing}
