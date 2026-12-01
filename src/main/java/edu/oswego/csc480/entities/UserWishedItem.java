@@ -23,6 +23,12 @@ public class UserWishedItem {
     @Column(name = "value")
     private String value;
 
+    @Column(name = "status")
+    private GiftStatus status;
+
+    @Column(name = "priority")
+    private String priority;
+
     public UserWishedItem() {}
 
     public Integer getId() { return id; }
@@ -40,4 +46,20 @@ public class UserWishedItem {
     public void setGiftName(String giftName) { this.giftName = giftName; }
 
     public void setValue(String value) { this.value = value; }
+
+    public void setStatus(GiftStatus status) {
+        this.status = status;
+    }
+
+    public GiftStatus getStatus() {
+        return status;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
 }
