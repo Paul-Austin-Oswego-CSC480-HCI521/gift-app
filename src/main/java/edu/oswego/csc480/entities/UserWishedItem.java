@@ -23,7 +23,8 @@ public class UserWishedItem {
     @Column(name = "value")
     private String value;
 
-    @Column(name = "status")
+    @OneToOne(cascade=CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "status")
     private GiftStatus status;
 
     @Column(name = "priority")
