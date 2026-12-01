@@ -18,8 +18,8 @@ The frontend is a decoupled SPA served separately from Open Liberty in every env
 
 - **Local CORS:** the Maven build sets `cors.allowed.domain` to `http://localhost:5173` (the Vite dev origin) in `pom.xml`.
 - **Production CORS:** Render's `FRONTEND_ORIGIN` environment variable is the single allowed origin (the production Netlify URL, no trailing slash). Liberty's `cors` element in `server.xml` reads it through `cors.allowed.domain`. Origins that are not listed, including Netlify Deploy Previews, are blocked by the browser. Do not allow all origins. See the [ADR: Deployment Target](../../../../wiki/ADR-Deployment-Target).
-- **Base URL is configurable:** the frontend reads `VITE_API_BASE_URL` (see `/frontend/.env.example`) and appends request paths such as `/auth/login` to it, so the value must include the context root and application path: `.../gift-app/api`. When it is unset, `src/api/client.js` defaults to `http://localhost:9080/gift-app/api`.
-- **Production value:** `VITE_API_BASE_URL` is set in the Netlify UI, not in `netlify.toml`. Vite inlines it at build time, so changing it requires a rebuild.
+- **Local development:** requests go to the same origin under `/api`. Vite forwards them to `http://localhost:9080/gift-app/api`, even when a local `.env` still contains the old direct API URL.
+- **Production builds:** `VITE_API_BASE_URL` can override the default `/api` at build time. For same-origin routing on Netlify, set it to `/api` or unset it and configure the hosting rewrite to the backend.
 
 ## Auth
 

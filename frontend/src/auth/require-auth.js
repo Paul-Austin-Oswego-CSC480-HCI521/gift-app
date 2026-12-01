@@ -1,8 +1,18 @@
-//Force .htmls to auth or go back to login.
-import { getAccessToken, getUserId } from "./token-store.js";
+import { apiFetch } from "../api/client.js";
+import { clearAccessToken, getUserId } from "./token-store.js";
 
 const LOGIN_URL = "/";
 
-if (!getAccessToken() || !getUserId()) {
+const userId = getUserId();
+
+if (!userId) {
   window.location.replace(LOGIN_URL);
+} else {
+  // The backend validates the HttpOnly cookie on this protected request.
+  void apiFetch(`/user/${encodeURIComponent(userId)}/person`).catch((error) => {
+    if (error.status === 401 || error.status === 403) {
+      clearAccessToken();
+      window.location.replace(LOGIN_URL);
+    }
+  });
 }
