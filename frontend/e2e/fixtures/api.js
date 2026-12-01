@@ -134,6 +134,28 @@ export async function mockApi(page, overrides = {}) {
     }),
   );
 
+  // Update a gift's status (purchased/updated stage)
+  await page.route(
+    /\/user\/\d+\/gift\/\d+\/status$/,
+    handle("updateGiftStatus", (request, body) => {
+      const pathParts = new URL(request.url()).pathname.split("/");
+      const giftId = Number(pathParts[4]);
+
+      for (const person of peopleList) {
+        const gift = person.gifts.find((g) => g.id === giftId);
+        if (gift) {
+          if (gift.status) {
+            gift.status.stage = body?.stage ?? gift.status.stage;
+          } else {
+            gift.status = { stage: body?.stage ?? "updated" };
+          }
+          return { status: 200, body: gift };
+        }
+      }
+      return { status: 404 };
+    }),
+  );
+
   // List and create. The real API returns the created item (with its id) on POST.
   await page.route(/\/user\/\d+\/wished_items$/, async (route) => {
     if (route.request().method() === "POST") {
