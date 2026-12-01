@@ -1,8 +1,10 @@
 
 import { LitElement, html, css } from "lit";
 import "@carbon/web-components/es/components/link/index.js";
+import "@carbon/web-components/es/components/notification/index.js";
 import "../gift-wishlist-table/gift-wishlist-table.js";
 import { pageContentStyles } from "../../styles/page-content.js";
+import { notificationTheme } from "../../styles/notification-theme.js";
 
 const normalize = (value) =>
   String(value ?? "")
@@ -88,10 +90,14 @@ export class GiftingPeopleProfile extends LitElement {
     person: { attribute: false },
     loading: { type: Boolean },
     error: { type: String },
+    saving: { type: Boolean },
+    saveError: { type: String },
+    saveSuccess: { type: String },
   };
 
   static styles = [
     pageContentStyles,
+    notificationTheme,
     css`
       :host {
         display: block;
@@ -192,6 +198,20 @@ export class GiftingPeopleProfile extends LitElement {
     this.person = null;
     this.loading = true;
     this.error = "";
+    this.saving = false;
+    this.saveError = "";
+    this.saveSuccess = "";
+  }
+
+  // The table lives in this shadow root, so the page script cannot reach it through the
+  // wishlist-save event target (retargeted to this host). Delegate instead.
+  // `saving` reaches the table through this component's render, and the table ignores
+  // closeEditor() while it is still saving, so wait for both updates before closing.
+  async closeEditor() {
+    await this.updateComplete;
+    const table = this.renderRoot.querySelector("gift-wishlist-table");
+    await table?.updateComplete;
+    table?.closeEditor();
   }
 
   get personName() {
@@ -413,7 +433,19 @@ preference(...keys) {
 
       
       <section class="wishlist" data-testid="people-profile-wishlist" aria-label="Person gift list">
+        ${this.saveSuccess
+          ? html`<cds-inline-notification
+              open
+              data-testid="people-profile-save-success"
+              kind="success"
+              title="Gift added"
+              subtitle=${this.saveSuccess}
+              @cds-notification-closed=${() => { this.saveSuccess = ""; }}
+            ></cds-inline-notification>`
+          : ""}
         <gift-wishlist-table
+          ?saving=${this.saving}
+          .saveError=${this.saveError}
           .items=${items}
           .listTitle=${`${this.personName}'s list`}
           .addButtonLabel=${"Add to Gift"}

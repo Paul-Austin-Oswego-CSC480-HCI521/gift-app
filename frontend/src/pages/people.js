@@ -9,6 +9,7 @@ import {
 } from "../auth/token-store.js";
 
 const peoplePage = document.querySelector("gift-people");
+let saveInFlight = false;
 
 async function loadPeople() {
   peoplePage.loading = true;
@@ -37,6 +38,14 @@ async function loadPeople() {
 async function addPerson(event) {
   const { firstName, lastName } = event.detail;
 
+  // The component sets saving before dispatching; this guards against a second event in flight.
+  if (saveInFlight) return;
+  saveInFlight = true;
+  peoplePage.saving = true;
+  peoplePage.error = "";
+  peoplePage.success = "";
+
+  let saved = false;
   try {
     await apiFetch(
       `/user/${getUserId()}/person`,
@@ -53,8 +62,7 @@ async function addPerson(event) {
         }),
       }
     );
-
-    await loadPeople();
+    saved = true;
   } catch (error) {
     if (error.status === 401) {
       clearAccessToken();
@@ -62,7 +70,17 @@ async function addPerson(event) {
       return;
     }
 
-    peoplePage.error = error.message;
+    // Keep the form (and the existing cards) so the user can retry.
+    peoplePage.error = `Could not add ${firstName} ${lastName}: ${error.message}`;
+  } finally {
+    saveInFlight = false;
+    peoplePage.saving = false;
+  }
+
+  if (saved) {
+    peoplePage.closeForm();
+    peoplePage.success = `${firstName} ${lastName} was added.`;
+    await loadPeople();
   }
 }
 

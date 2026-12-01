@@ -45,6 +45,10 @@ export class GiftDashboard extends LitElement {
     user: { type: Object },
     loading: { type: Boolean, reflect: true },
     error: { type: String },
+    // Gift ids whose purchased status is being saved: the row shows checked and disabled so a
+    // second click cannot send a second request, and dropping the id reverts the checkbox.
+    pendingGiftIds: { attribute: false },
+    toggleError: { type: String },
   };
 
   static styles = [
@@ -71,6 +75,8 @@ export class GiftDashboard extends LitElement {
     this.user = null;
     this.loading = false;
     this.error = "";
+    this.pendingGiftIds = [];
+    this.toggleError = "";
   }
 
   _emit(name, detail) {
@@ -128,6 +134,17 @@ export class GiftDashboard extends LitElement {
             title="Could not load data"
             subtitle=${this.error}
             hide-close-button
+          ></cds-inline-notification>`
+        : nothing}
+
+      ${this.toggleError
+        ? html`<cds-inline-notification
+            open
+            data-testid="dashboard-toggle-error-banner"
+            kind="error"
+            title="Could not update gift"
+            subtitle=${this.toggleError}
+            @cds-notification-closed=${() => { this.toggleError = ""; }}
           ></cds-inline-notification>`
         : nothing}
 
@@ -194,6 +211,8 @@ export class GiftDashboard extends LitElement {
                 data-testid="dashboard-gifts-row-${i}"
                 test-id="dashboard-gifts-row-${i}"
                 variant="checkbox"
+                .checked=${this.pendingGiftIds.includes(g.id)}
+                ?disabled=${this.pendingGiftIds.includes(g.id)}
                 heading=${g.name}
                 subtitle=${formatDate(g.occasion?.date)}
                 @item-toggle=${(e) =>

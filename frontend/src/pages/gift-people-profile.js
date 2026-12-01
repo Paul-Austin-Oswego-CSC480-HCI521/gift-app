@@ -15,7 +15,9 @@ const personId = new URLSearchParams(
 ).get("personId");
 
 async function handleGiftSave(event) {
-  const table = event.target;
+  // The table is inside the profile's shadow root, so the event is retargeted to the profile
+  // host; the host forwards saving/saveError to the table and delegates closeEditor().
+  const table = profile;
   const gift = event.detail;
 
   if (!personId || !/^\d+$/.test(personId)) {
@@ -27,6 +29,7 @@ async function handleGiftSave(event) {
 
   table.saving = true;
   table.saveError = "";
+  table.saveSuccess = "";
 
   try {
     await apiFetch(
@@ -52,7 +55,10 @@ async function handleGiftSave(event) {
       }
     );
 
-    table.closeEditor();
+    // closeEditor() ignores calls while saving, so clear the flag first.
+    table.saving = false;
+    await table.closeEditor();
+    table.saveSuccess = `"${gift.giftName}" was added to the list.`;
     await loadProfile();
   } catch (error) {
     table.saveError =

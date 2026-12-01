@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./gift-people.js";
 
 const people = [
@@ -56,10 +56,45 @@ describe("gift-people", () => {
     expect(el.shadowRoot.querySelector(".message")).toHaveTextContent("No matching people found.");
   });
 
-  it("shows a loading indicator instead of the grid while loading", async () => {
-    const el = await renderPeople({ loading: true });
+  it("shows a loading indicator instead of the grid on the first load", async () => {
+    const el = await renderPeople({ loading: true, people: [] });
     expect(el.shadowRoot.querySelector("cds-inline-loading")).not.toBeNull();
     expect(el.shadowRoot.querySelector(".grid")).toBeNull();
+  });
+
+  it("keeps existing cards visible while the list refreshes", async () => {
+    const el = await renderPeople({ loading: true });
+    expect(el.shadowRoot.querySelector("cds-inline-loading")).not.toBeNull();
+    expect(personTiles(el)).toHaveLength(3);
+  });
+
+  it("keeps existing cards visible when the page reports an error", async () => {
+    const el = await renderPeople({ error: "API request to /user/1/person failed: 500" });
+    expect(el.shadowRoot.querySelector('[data-testid="people-error-banner"]')).not.toBeNull();
+    expect(personTiles(el)).toHaveLength(3);
+  });
+
+  it("clears the error when the banner is dismissed, and shows a later error again", async () => {
+    const el = await renderPeople({ error: "first" });
+    el.shadowRoot.querySelector('[data-testid="people-error-banner"]').dispatchEvent(
+      new CustomEvent("cds-notification-closed", { bubbles: true, composed: true }),
+    );
+    await el.updateComplete;
+    expect(el.error).toBe("");
+    expect(el.shadowRoot.querySelector('[data-testid="people-error-banner"]')).toBeNull();
+
+    el.error = "second";
+    await el.updateComplete;
+    expect(el.shadowRoot.querySelector('[data-testid="people-error-banner"]')).not.toBeNull();
+  });
+
+  it("shows a dismissible success message", async () => {
+    const el = await renderPeople({ success: "Grace Hopper was added." });
+    const banner = el.shadowRoot.querySelector('[data-testid="people-success-banner"]');
+    expect(banner).not.toBeNull();
+    banner.dispatchEvent(new CustomEvent("cds-notification-closed", { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.success).toBe("");
   });
 
   it("opens the form from the add tile and emits add-person with trimmed names", async () => {
@@ -88,6 +123,55 @@ describe("gift-people", () => {
     el.submitPerson(new Event("submit"));
 
     expect(emitted).toBe(false);
-    expect(el.error).toBe("Please enter both first and last name.");
+    expect(el.formError).toBe("Please enter both first and last name.");
+  });
+
+  it("keeps the cards and the form when validation fails", async () => {
+    const el = await renderPeople();
+    el.openForm();
+    await el.updateComplete;
+    el.submitPerson(new Event("submit"));
+    await el.updateComplete;
+
+    expect(el.shadowRoot.querySelector('[data-testid="people-form-error"]')).not.toBeNull();
+    expect(el.shadowRoot.querySelector("form")).not.toBeNull();
+    expect(personTiles(el)).toHaveLength(3);
+  });
+
+  async function fillAndOpen(el) {
+    el.openForm();
+    await el.updateComplete;
+    el.shadowRoot.querySelector('[name="firstName"]').value = "Grace";
+    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
+  }
+
+  it("emits add-person once for repeated submits while a save is pending", async () => {
+    const el = await renderPeople();
+    await fillAndOpen(el);
+    const handler = vi.fn();
+    el.addEventListener("add-person", handler);
+
+    el.submitPerson(new Event("submit"));
+    el.submitPerson(new Event("submit"));
+    el.submitPerson(new Event("submit"));
+    await el.updateComplete;
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(el.saving).toBe(true);
+    expect(el.shadowRoot.querySelector('[data-testid="people-save-button"]')).toHaveAttribute("disabled");
+    expect(el.shadowRoot.querySelector('[data-testid="people-save-button"]')).toHaveTextContent("Saving…");
+  });
+
+  it("allows another submit once the save has settled", async () => {
+    const el = await renderPeople();
+    await fillAndOpen(el);
+    const handler = vi.fn();
+    el.addEventListener("add-person", handler);
+
+    el.submitPerson(new Event("submit"));
+    el.saving = false;
+    el.submitPerson(new Event("submit"));
+
+    expect(handler).toHaveBeenCalledTimes(2);
   });
 });

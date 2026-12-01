@@ -8,6 +8,7 @@ import { iconLoader } from "@carbon/web-components/es/globals/internal/icon-load
 import Add16 from "@carbon/icons/es/add/16.js";
 import "../gift-tile/gift-tile.js";
 import { pageContentStyles } from "../../styles/page-content.js";
+import { notificationTheme } from "../../styles/notification-theme.js";
 
 // Figma "People" frame (5:26022): title, a search + Add Person toolbar, then a wrapping grid of
 // gift-tile cards. Page padding comes from .page-main, so the host adds none.
@@ -16,12 +17,16 @@ export class GiftPeople extends LitElement {
     people: { type: Array },
     loading: { type: Boolean },
     error: { type: String },
+    success: { type: String },
+    saving: { type: Boolean },
+    formError: { state: true },
     search: { type: String },
     showForm: { type: Boolean },
   };
 
   static styles = [
     pageContentStyles,
+    notificationTheme,
     css`
     h2 {
       margin: 0;
@@ -91,6 +96,9 @@ export class GiftPeople extends LitElement {
     this.people = [];
     this.loading = false;
     this.error = "";
+    this.success = "";
+    this.saving = false;
+    this.formError = "";
     this.search = "";
     this.showForm = false;
   }
@@ -109,18 +117,31 @@ export class GiftPeople extends LitElement {
   }
 
   openForm() {
+    this.formError = "";
     this.showForm = true;
+  }
+
+  closeForm() {
+    this.showForm = false;
+    this.formError = "";
   }
 
   submitPerson(event) {
     event.preventDefault();
+    // A click on Save also submits the form, and a double click or Enter can repeat both, so ignore
+    // anything that arrives while a save is pending.
+    if (this.saving) return;
     const firstName = this.renderRoot.querySelector('[name="firstName"]')?.value.trim() ?? "";
     const lastName = this.renderRoot.querySelector('[name="lastName"]')?.value.trim() ?? "";
     if (!firstName || !lastName) {
-      this.error = "Please enter both first and last name.";
+      this.formError = "Please enter both first and last name.";
       return;
     }
-    this.error = "";
+    this.formError = "";
+    this.success = "";
+    // Set synchronously so a second submit in the same tick is ignored; the page script clears it
+    // when the request settles.
+    this.saving = true;
     this.dispatchEvent(new CustomEvent("add-person", {
       detail: { firstName, lastName },
       bubbles: true,
@@ -157,21 +178,31 @@ export class GiftPeople extends LitElement {
           <cds-text-input data-testid="people-first-name-input" name="firstName" label="First Name" required></cds-text-input>
           <cds-text-input data-testid="people-last-name-input" name="lastName" label="Last Name" required></cds-text-input>
           <div class="form-actions">
-            <cds-button data-testid="people-save-button" type="submit" button-type="submit" @click=${this.submitPerson}>Save Person</cds-button>
-            <cds-button data-testid="people-cancel-button" kind="secondary" type="button" @click=${() => { this.showForm = false; }}>Cancel</cds-button>
+            <cds-button data-testid="people-save-button" type="submit" button-type="submit" ?disabled=${this.saving} @click=${this.submitPerson}>${this.saving ? "Saving…" : "Save Person"}</cds-button>
+            <cds-button data-testid="people-cancel-button" kind="secondary" type="button" ?disabled=${this.saving} @click=${this.closeForm}>Cancel</cds-button>
           </div>
+          ${this.formError ? html`
+            <cds-inline-notification open data-testid="people-form-error" kind="error" title="Error" subtitle=${this.formError}
+              @cds-notification-closed=${() => { this.formError = ""; }}></cds-inline-notification>
+          ` : nothing}
         </form>
       ` : nothing}
 
       ${this.error ? html`
-        <cds-inline-notification data-testid="people-error-banner" kind="error" title="Error" subtitle=${this.error}></cds-inline-notification>
+        <cds-inline-notification open data-testid="people-error-banner" kind="error" title="Error" subtitle=${this.error}
+          @cds-notification-closed=${() => { this.error = ""; }}></cds-inline-notification>
+      ` : nothing}
+
+      ${this.success ? html`
+        <cds-inline-notification open data-testid="people-success-banner" kind="success" title="Success" subtitle=${this.success}
+          @cds-notification-closed=${() => { this.success = ""; }}></cds-inline-notification>
       ` : nothing}
 
       ${this.loading ? html`<div role="status" aria-live="polite" data-testid="people-loading">
           <cds-inline-loading status="active" assistive-text="Loading people">Loading people…</cds-inline-loading>
         </div>` : nothing}
 
-      ${!this.loading && !this.error ? html`
+      ${!(this.loading && !this.people?.length) ? html`
         <div class="grid" data-testid="people-grid">
           ${this.filteredPeople.map((person) => html`
             <gift-tile type="person" data-testid="people-tile-${person.id}" href=${`/gift-people-profile?personId=${person.id}`}>
