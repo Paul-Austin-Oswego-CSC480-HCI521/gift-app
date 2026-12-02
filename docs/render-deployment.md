@@ -7,7 +7,7 @@ The Render image excludes the development `DBTest` endpoint. Local development a
 original Dockerfile are unchanged. The Docker-specific ignore file limits the build
 context; do not add secrets to the allowed source inputs. The server is not prewarmed
 during image build, so runtime secrets are not needed as Docker build arguments.
-Netlify Deploy Previews cannot call this backend (CORS allows only the production origin).
+Netlify Deploy Previews and branch deploys are not supported against this backend (CORS allows only the production origin).
 
 ## Before deploying
 
@@ -42,8 +42,8 @@ Netlify Deploy Previews cannot call this backend (CORS allows only the productio
 5. Set health check path to `/gift-app/api/ping` and deploy. Confirm it returns
    HTTP 200 without authentication. This is a liveness check, not proof of database readiness.
 6. Record the service's assigned HTTPS URL and deployed Git commit. Test with a
-   QA account that login issues a token and protected requests accept that token.
-   Check database persistence and reject requests without a valid token.
+   QA account that login sets the `gift_access_token` cookie and protected requests
+   accept it. Check database persistence and reject requests without a valid cookie.
 
 The public connection uses managed HTTPS; Render forwards internally over HTTP.
 The backend binds to all interfaces on the assigned port. Credentials and keys
@@ -51,14 +51,15 @@ must stay in environment settings, never in source files or build arguments.
 
 ## Connect Netlify after backend checks pass
 
-1. In Netlify, set `VITE_API_BASE_URL` to the actual Render HTTPS URL followed by
-   `/gift-app/api` (no trailing slash). Never leave the deployed build pointing to localhost.
-2. Remove the conflicting localhost value from `netlify.toml` in the deployment PR
-   and rebuild Netlify. Check the browser Network tab for the effective API address.
-3. Confirm CORS accepts the frontend origin. PR preview origins need explicit
-   approval/configuration before they can call this backend; do not allow all origins.
-4. Verify the frontend actually calls the login API, handles failed login, stores
-   the token according to the frontend contract, and uses it for protected requests.
+1. Check that the `/api/*` redirect in `netlify.toml` points to the Render service's
+   HTTPS URL followed by `/gift-app/api/:splat`. The frontend always calls `/api`, so
+   no `VITE_API_BASE_URL` setting is needed.
+2. Release the cookie-auth backend and frontend together (see
+   [cookie authentication](cookie-auth.md)), then rebuild Netlify.
+3. Confirm CORS accepts the production frontend origin. Other origins need explicit
+   approval and configuration; do not allow all origins.
+4. On the deployed site, verify login, failed login, reload, a protected request, and
+   logout. In the browser Network tab, requests should go to `/api` on the Netlify origin.
 5. Verify there are no HTTP API requests or certificate warnings. Share both URLs,
    build revisions, available workflows, and known limitations with QA.
 
