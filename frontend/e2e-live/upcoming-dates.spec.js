@@ -11,6 +11,9 @@ test("shows upcoming dates from the live account", async ({ page }) => {
   await expect(page.getByTestId("upcoming-dates-unplanned-metric")).toBeVisible();
 
   const rows = page.locator('[data-testid^="dates-row-"]');
+  // count() does not wait, so first wait until the table shows a row or the empty banner.
+  const emptyBanner = page.getByTestId("upcoming-dates-empty-banner");
+  await rows.first().or(emptyBanner).waitFor();
   if (await rows.count()) {
     await expect(rows.first()).toBeVisible();
   } else {

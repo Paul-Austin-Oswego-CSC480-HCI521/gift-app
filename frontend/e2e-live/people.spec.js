@@ -8,6 +8,9 @@ test.describe("live people", () => {
 
     await expect(page.getByTestId("people-heading")).toBeVisible();
     const people = page.locator('gift-tile[data-testid^="people-tile-"]');
+    // count() does not wait, so first wait until the page shows a person or the empty message.
+    const empty = page.getByTestId("people-empty-message");
+    await people.first().or(empty).waitFor();
     if (await people.count()) {
       await expect(people.first()).toBeVisible();
     } else {
@@ -21,6 +24,9 @@ test.describe("live people", () => {
 
     const people = page.locator('gift-tile[data-testid^="people-tile-"]');
     const search = page.getByTestId("people-search-input").locator("input");
+    // count() does not wait, so first wait until the page shows a person or the empty message.
+    const empty = page.getByTestId("people-empty-message");
+    await people.first().or(empty).waitFor();
     if (await people.count()) {
       const firstPerson = people.first();
       const name = (await firstPerson.innerText()).trim();
