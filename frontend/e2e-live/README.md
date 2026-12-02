@@ -68,7 +68,7 @@ check them before sharing.
 | `people.spec.js`, `people-profile.spec.js` | Live people listing/search and a person's gift-list search/filter. The profile test is skipped if the account has no people. |
 | `upcoming-dates.spec.js` | Upcoming dates and metrics from the live account, including its empty state. |
 | `signed-out.spec.js` | Protected pages redirect signed-out visitors to login. |
-| `session-expired.spec.js` | Logs in, invalidates the browser's token, and verifies each protected page returns to login after the real API responds with 401. |
+| `session-expired.spec.js` | Logs in, replaces the login cookie with an invalid one, and verifies each protected page returns to login after the real API responds with 401. |
 | `global-setup.js` | Wakes the backend before the run, and stops with BLOCKED if it does not wake. |
 | `credentials.js` | Reads the test account from the environment. |
 | `../playwright.live.config.js` | Separate config. The main `playwright.config.js` only looks in `e2e/`. |

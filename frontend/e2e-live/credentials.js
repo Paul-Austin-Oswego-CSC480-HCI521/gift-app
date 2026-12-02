@@ -13,6 +13,12 @@ export function liveCredentials() {
   return { email, password };
 }
 
+// The login cookie as the browser holds it, or undefined when signed out.
+export async function authCookie(page) {
+  const cookies = await page.context().cookies();
+  return cookies.find((cookie) => cookie.name === "gift_access_token");
+}
+
 export async function loginWithLiveCredentials(page) {
   const { email, password } = liveCredentials();
   await page.goto("/");
