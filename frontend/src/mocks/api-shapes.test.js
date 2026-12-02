@@ -26,8 +26,6 @@ const frontendOnly = {
     quantity: "The add-gift modal sends a quantity, but the backend has no quantity field and ignores it.",
   },
   UserWishedItem: {
-    priority: "The wish list table shows a Priority column (marked preview); the backend only stores giftName and value.",
-    status: "The wish list table shows a Status column (preview); the backend does not store one.",
     added: "The wish list table shows an Added date (preview); the backend does not store one.",
   },
 };
