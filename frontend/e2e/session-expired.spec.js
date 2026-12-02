@@ -15,7 +15,7 @@ import { test, expect, signIn, mockApi } from "./fixtures/index.js";
     });
 
     test("Upcoming Dates page while session expired", async ({ page }) => {
-      const { calls } = await mockApi(page, {"upcoming-dates":{"status":401}});
+      const { calls } = await mockApi(page, {"people":{"status":401}});
       await signIn(page);
       await page.goto("/upcoming-dates");
       console.log(calls);
