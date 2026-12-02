@@ -1,14 +1,14 @@
 import { apiFetch } from "./client.js";
-import { getAccessToken, getUserId } from "../auth/token-store.js";
+import { getUserId } from "../auth/token-store.js";
 import { serializePreferences } from "../components/gift-full-preferences/full-preferences-model.js";
-function session() {
-  const id = getUserId(), token = getAccessToken();
-  if (!id || !token) throw Object.assign(new Error("Please log in again."), { status: 401 });
-  return { path: `/user/${encodeURIComponent(id)}/preferences`, token };
+function preferencesPath() {
+  const id = getUserId();
+  if (!id) throw Object.assign(new Error("Please log in again."), { status: 401 });
+  return `/user/${encodeURIComponent(id)}/preferences`;
 }
 export async function loadPreferences() {
-  const { path, token } = session();
-  try { return await apiFetch(path, { token }); }
+  const path = preferencesPath();
+  try { return await apiFetch(path); }
   catch (error) {
     // The new API returns 404 when this user has no preferences yet.
     if (error.status === 404) return null;
@@ -16,9 +16,9 @@ export async function loadPreferences() {
   }
 }
 export async function savePreferences(values) {
-  const { path, token } = session();
+  const path = preferencesPath();
   const existing = await loadPreferences();
-  const options = { token, method: existing ? "PUT" : "POST",
+  const options = { method: existing ? "PUT" : "POST",
     headers: { "Content-Type": "application/json" }, body: JSON.stringify(serializePreferences(values)) };
   try { return await apiFetch(path, options); }
   catch (error) {

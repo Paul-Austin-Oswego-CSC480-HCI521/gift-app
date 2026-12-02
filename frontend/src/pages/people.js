@@ -3,7 +3,6 @@ import "../app/boot-authed.js";
 import { apiFetch } from "../api/client.js";
 import "../components/gift-people/gift-people.js";
 import {
-  getAccessToken,
   getUserId,
   clearAccessToken,
 } from "../auth/token-store.js";
@@ -15,10 +14,7 @@ async function loadPeople() {
   peoplePage.error = "";
 
   try {
-    const data = await apiFetch(
-      `/user/${getUserId()}/person`,
-      { token: getAccessToken() }
-    );
+    const data = await apiFetch(`/user/${encodeURIComponent(getUserId())}/person`);
 
     peoplePage.people = data;
   } catch (error) {
@@ -39,10 +35,9 @@ async function addPerson(event) {
 
   try {
     await apiFetch(
-      `/user/${getUserId()}/person`,
+      `/user/${encodeURIComponent(getUserId())}/person`,
       {
         method: "POST",
-        token: getAccessToken(),
         headers: {
           "Content-Type": "application/json",
         },
@@ -81,6 +76,6 @@ function openFormIfRequested() {
   history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
 }
 
-if (getAccessToken() && getUserId()) {
+if (getUserId()) {
   loadPeople().then(openFormIfRequested);
 }
