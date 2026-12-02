@@ -4,8 +4,8 @@
       // calls lists every API request the page makes, in case a test needs to check one
       const { calls } = await mockApi(page);
       await page.goto("/");
-    await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
-    await page.getByRole('link', { name: 'Create account' }).click();
-    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
-    await page.getByRole('link', { name: 'Log in' }).click();
+    await expect(page.getByTestId('login-create-account-link')).toBeVisible();
+    await page.getByTestId('login-create-account-link').click();
+    await expect(page.getByTestId('create-account-login-link')).toBeVisible();
+    await page.getByTestId('create-account-login-link').click();
     });

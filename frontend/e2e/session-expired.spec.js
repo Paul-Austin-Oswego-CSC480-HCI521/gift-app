@@ -4,14 +4,14 @@ import { test, expect, signIn, mockApi } from "./fixtures/index.js";
       const { calls } = await mockApi(page, {"user":{"status":401}});
       await signIn(page);
       await page.goto("/dashboard");
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 
     test("People page while session expired", async ({ page }) => {
       const { calls } = await mockApi(page, {"people":{"status":401}});
       await signIn(page);
       await page.goto("/people");
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 
     test("Upcoming Dates page while session expired", async ({ page }) => {
@@ -19,13 +19,13 @@ import { test, expect, signIn, mockApi } from "./fixtures/index.js";
       await signIn(page);
       await page.goto("/upcoming-dates");
       console.log(calls);
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
     
     test("Full Preferences page while session expired", async ({ page }) => {
       const { calls } = await mockApi(page, {"preferences":{"status":401}});
       await signIn(page);
       await page.goto("/full-preferences");
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
   });

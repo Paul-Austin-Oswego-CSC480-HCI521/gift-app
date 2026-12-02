@@ -4,30 +4,30 @@ import { test, expect, signIn, mockApi } from "./fixtures/index.js";
       // calls lists every API request the page makes, in case a test needs to check one
       const { calls } = await mockApi(page);
       await page.goto("/people");
-        await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+        await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 
     test("My Wishlist page while signed out", async ({ page }) => {
       const { calls } = await mockApi(page);
       await page.goto("/my-wishlist");
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 
     test("Upcoming Dates page while signed out", async ({ page }) => {
       const { calls } = await mockApi(page);
       await page.goto("/upcoming-dates");
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
     
     test("Full Preferences page while signed out", async ({ page }) => {
       const { calls } = await mockApi(page);
       await page.goto("/full-preferences");
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 
     test("Gift People Profile page while signed out", async ({ page }) => {
       const { calls } = await mockApi(page);
       await page.goto("/gift-people-profile");
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 });
