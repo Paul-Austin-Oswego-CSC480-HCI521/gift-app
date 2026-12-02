@@ -30,35 +30,33 @@ test.describe("live dashboard gift toggle", () => {
     // Wait for dashboard to fully load from backend
     await expect(page.getByTestId("dashboard-loading").locator("cds-inline-loading")).toHaveCount(0);
 
-    // Find a gift checkbox (the first one in the dashboard)
     // Gift rows are at dashboard-gifts-row-${i}, checkboxes are at dashboard-gifts-row-${i}-checkbox
     const checkboxes = page.locator('[data-testid^="dashboard-gifts-row-"][data-testid$="-checkbox"]');
     if (await checkboxes.count() > 0) {
       const firstCheckbox = checkboxes.first();
-      const initialState = await firstCheckbox.isChecked();
+      const initialState = await firstCheckbox.locator("input").isChecked();
 
-      // Toggle the checkbox
-      await firstCheckbox.click();
-
-      // Wait for the backend to process the change
+      // Click the inner input: the cds-checkbox host is wider than the box, so its centre misses it.
+      await firstCheckbox.locator("input").click({ force: true });
       await page.waitForTimeout(300);
 
-      // The checkbox should have changed state
-      const newState = await firstCheckbox.isChecked();
+      const newState = await firstCheckbox.locator("input").isChecked();
       expect(newState).not.toBe(initialState);
 
       // Reload the page to verify persistence
       await page.reload();
       await expect(page).toHaveURL(/\/dashboard$/);
-      // Wait for dashboard to fully load from backend
       await expect(page.getByTestId("dashboard-loading").locator("cds-inline-loading")).toHaveCount(0);
 
-      // Find the same checkbox again and verify it persisted
       const reloadedCheckboxes = page.locator('[data-testid^="dashboard-gifts-row-"][data-testid$="-checkbox"]');
       if (await reloadedCheckboxes.count() > 0) {
         const reloadedFirstCheckbox = reloadedCheckboxes.first();
-        const persistedState = await reloadedFirstCheckbox.isChecked();
+        const persistedState = await reloadedFirstCheckbox.locator("input").isChecked();
         expect(persistedState).toBe(newState);
+
+        // Clean up: put the gift back the way we found it so the shared account stays reusable.
+        await reloadedFirstCheckbox.locator("input").click({ force: true });
+        await page.waitForTimeout(300);
       }
     }
   });
@@ -80,8 +78,9 @@ test.describe("live dashboard gift toggle", () => {
       const firstCheckbox = checkboxes.first();
 
       // Perform rapid clicks (but not so fast the server rejects them)
-      for (let i = 0; i < 3; i++) {
-        await firstCheckbox.click();
+      // An even number of clicks leaves the shared account's gift as it was.
+      for (let i = 0; i < 4; i++) {
+        await firstCheckbox.locator("input").click({ force: true });
         await page.waitForTimeout(200);
       }
 
