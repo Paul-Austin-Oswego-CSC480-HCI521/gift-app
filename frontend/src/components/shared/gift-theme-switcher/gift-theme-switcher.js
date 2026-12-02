@@ -17,7 +17,7 @@ const options = [
 
 // Sun / moon / auto control, composed from Carbon's cds-content-switcher so it keeps Carbon's
 // tab roles, arrow-key handling and focus styles. Each item is icon-only (Carbon's `icon` attribute)
-// and shows a Carbon tooltip on hover and keyboard focus. "Auto" follows the OS setting and is the default.
+// and shows a Carbon tooltip on hover and keyboard focus. "Auto" follows the OS setting; Light is the default.
 //
 // The theme itself lives in src/theme/theme.js; this element only reads and sets the preference. It
 // listens for THEME_CHANGE_EVENT so it stays correct if the theme changes elsewhere.

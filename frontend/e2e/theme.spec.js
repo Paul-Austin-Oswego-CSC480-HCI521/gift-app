@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, signIn } from "./fixtures/index.js";
 
-// Dark mode: sun / moon / auto icon control at the bottom of the side nav. Auto (the default)
-// follows the OS; an explicit choice is remembered in localStorage ("theme").
+// Dark mode: sun / moon / auto icon control at the bottom of the side nav. Light is the
+// default, even on a dark OS; Auto follows the OS. An explicit choice is remembered in localStorage ("theme").
 
 const body = (page) => page.locator("body");
 const expectDark = async (page) => {
@@ -21,17 +21,32 @@ test.describe("theme", () => {
     await signIn(page);
   });
 
-  test("follows an OS set to dark when nothing is saved", async ({ page }) => {
+  test("stays light on an OS set to dark when nothing is saved", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/dashboard");
-    await expectDark(page);
-    await expect(tab(page, "Auto: use your system settings")).toHaveAttribute("aria-selected", "true");
+    await expectLight(page);
+    await expect(tab(page, "Light")).toHaveAttribute("aria-selected", "true");
+    expect(await savedTheme(page)).toBeNull();
   });
 
-  test("follows an OS set to light when nothing is saved", async ({ page }) => {
+  test("is light on an OS set to light when nothing is saved", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/dashboard");
     await expectLight(page);
+    await expect(tab(page, "Light")).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("follows a dark OS once Auto has been chosen, and keeps it after a reload", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/dashboard");
+    await expectLight(page);
+
+    await page.getByTestId("theme-switcher-system-item").click();
+    await expectDark(page);
+    await expect(tab(page, "Auto: use your system settings")).toHaveAttribute("aria-selected", "true");
+
+    await page.reload();
+    await expectDark(page);
     await expect(tab(page, "Auto: use your system settings")).toHaveAttribute("aria-selected", "true");
   });
 
@@ -52,6 +67,7 @@ test.describe("theme", () => {
   test("lets a light choice win over a dark OS", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/dashboard");
+    await page.getByTestId("theme-switcher-system-item").click();
     await expectDark(page);
 
     await page.getByTestId("theme-switcher-light-item").click();
@@ -67,7 +83,7 @@ test.describe("theme", () => {
 
     await page.getByTestId("theme-switcher-system-item").click();
     await expectLight(page);
-    expect(await savedTheme(page)).toBeNull();
+    expect(await savedTheme(page)).toBe("system");
 
     await page.emulateMedia({ colorScheme: "dark" });
     await expectDark(page);
@@ -142,7 +158,15 @@ test.describe("theme on signed-out pages", () => {
       await expectDark(page);
     });
 
-    test(`${name} follows a dark OS when nothing is saved`, async ({ page }) => {
+    test(`${name} stays light on a dark OS when nothing is saved`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto(path);
+      await expect(page.getByTestId(testId)).toBeVisible();
+      await expectLight(page);
+    });
+
+    test(`${name} follows a dark OS when Auto is saved`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("theme", "system"));
       await page.emulateMedia({ colorScheme: "dark" });
       await page.goto(path);
       await expect(page.getByTestId(testId)).toBeVisible();
@@ -201,7 +225,7 @@ test.describe("theme switcher tooltips", () => {
   const isOpen = (page, value) => tooltip(page, value).evaluate((el) => el.open);
 
   test("opens on keyboard focus with the tooltip text", async ({ page }) => {
-    // Tab lands on the selected item (Auto, the default); the arrow keys then move to its neighbour.
+    // Focus Auto directly (Light is the default selection); ArrowLeft then moves to its neighbour.
     await page.getByTestId("theme-switcher-system-item").getByRole("tab").focus();
     await expect.poll(() => isOpen(page, "system")).toBe(true);
     await expect(page.getByTestId("theme-switcher-system-item").locator('[slot="tooltip-content"]')).toHaveText(
@@ -256,10 +280,17 @@ test.describe("theme before the app loads", () => {
     await expectDark(page);
   });
 
-  test("applies a dark OS setting without the app's JavaScript", async ({ page }) => {
+  test("applies a dark OS setting when Auto is saved, without the app's JavaScript", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("theme", "system"));
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/dashboard");
     await expectDark(page);
+  });
+
+  test("stays light on a dark OS when nothing is saved, without the app's JavaScript", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/dashboard");
+    await expectLight(page);
   });
 
   test("leaves the light default alone when a light choice is saved on a dark OS", async ({ page }) => {
