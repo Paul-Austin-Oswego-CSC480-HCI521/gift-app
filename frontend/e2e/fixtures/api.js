@@ -12,15 +12,6 @@ import { wishlistItems } from "../../src/mocks/wishlist.js";
 
 export const TEST_USER_ID = 1;
 
-// The wishlist API reads the user id from the token's `sub` claim, so the token has to look like a
-// JWT. Nothing on the frontend verifies the signature.
-const base64url = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-export const TEST_TOKEN = [
-  base64url({ alg: "none", typ: "JWT" }),
-  base64url({ sub: String(TEST_USER_ID), groups: ["user"] }),
-  "signature",
-].join(".");
-
 const json = (route, body, status = 200) =>
   route.fulfill({
     status,
@@ -75,15 +66,16 @@ export async function mockApi(page, overrides = {}) {
 
   const nextId = (rows, floor = 0) => Math.max(floor, ...rows.map((row) => row.id)) + 1;
 
+  // Login and signup answer with only { userId }. The real server also sets the HttpOnly login
+  // cookie, which page scripts never read and no mocked route checks, so the mock leaves it out.
   await page.route(
     "**/auth/login",
-    handle("login", () => ({ body: { token: TEST_TOKEN, userId: TEST_USER_ID } })),
+    handle("login", () => ({ body: { userId: TEST_USER_ID } })),
   );
 
-  // The real endpoint answers 201 with the same { token, userId } body as login.
   await page.route(
     "**/auth/signup",
-    handle("signup", () => ({ status: 201, body: { token: TEST_TOKEN, userId: TEST_USER_ID } })),
+    handle("signup", () => ({ status: 201, body: { userId: TEST_USER_ID } })),
   );
 
   await page.route(

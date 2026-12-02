@@ -35,7 +35,7 @@ The frontend signs in once, and the browser sends the JWT cookie on later reques
 
 `POST /auth/signup` with JSON `{ "firstName": "...", "surname": "...", "email": "...", "password": "..." }` creates an account and returns:
 
-- `201` with `{ "token": "<jwt>", "userId": <number> }` and no cookie (the frontend ignores the body and sends the user to the login page)
+- `201` with `{ "userId": <number> }`, and the same `gift_access_token` cookie as login. The frontend keeps the `userId` and goes to `/quick-preferences`. **Backend pending:** today it still returns the token in the body and sets no cookie, so a new user is sent back to the login page (see the [backend handoff](../../docs/cookie-auth-backend-handoff.md)).
 - `400` with an empty body when a field is missing or blank, or the password fails the password rules
 - `409` with an empty body when the email is already in use
 
@@ -53,7 +53,7 @@ These are the JAX-RS resources in the backend (all JSON in and out); see the cla
 | --- | --- | --- |
 | `/ping` | GET | Health check; returns `{ "status": "OK" }`. Public. |
 | `/auth/login` | POST | Email/password login. Public. |
-| `/auth/signup` | POST | Create an account; returns a token in the body. Public. |
+| `/auth/signup` | POST | Create an account and sign in (cookie pending, see Auth above). Public. |
 | `/auth/logout` | POST | Clear the login cookie. Public. |
 | `/user`, `/user/{id}` | `/user`: GET; `/user/{id}`: GET, PUT, DELETE | Users. Accounts are created through `/auth/signup`, not `POST /user`. |
 | `/user/{uid}/preferences` | GET, POST, PUT, DELETE | The user's own preferences (a `UserAttribute` record: sizes, favorites, likes and dislikes). The frontend treats it as one record per user and there is no `{aid}` in the path, but the database does not enforce that (see the backend tickets). |
@@ -71,7 +71,7 @@ The `/db` development endpoint exists only in local builds; the production image
 - JSON in, JSON out.
 - Login errors use `{ "message": "..." }` with a real HTTP status. Other resources do not yet share one error shape; prefer the HTTP status code and treat bodies as optional until Backend standardizes this.
 - Resource shapes (gift, person, user, and so on) come from the entity classes and the database schema ([ADR: Database](../../../../wiki/ADR-Database)), which is Backend's call in coordination with Requirements.
-- Pages and the wishlist API (`src/api/wishlist.js`) read the signed-in user's ID from `getUserId()` in `src/auth/token-store.js`, which login fills from the `userId` in the login response.
+- Pages and the wishlist API (`src/api/wishlist.js`) read the signed-in user's ID from `getUserId()` in `src/auth/token-store.js`, which login and signup fill from the `userId` in the response.
 
 ## Questions / coordination
 
