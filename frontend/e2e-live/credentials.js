@@ -12,3 +12,12 @@ export function liveCredentials() {
   }
   return { email, password };
 }
+
+export async function loginWithLiveCredentials(page) {
+  const { email, password } = liveCredentials();
+  await page.goto("/");
+  await page.getByTestId("login-email-input").locator("input").fill(email);
+  await page.getByTestId("login-password-input").locator("input").fill(password);
+  await page.getByTestId("login-submit-button").click();
+  await page.waitForURL(/\/dashboard$/);
+}
