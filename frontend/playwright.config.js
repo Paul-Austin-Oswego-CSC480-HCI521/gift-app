@@ -15,6 +15,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     testIdAttribute: "data-testid",
     trace: "on-first-retry",
+    video: "on",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
