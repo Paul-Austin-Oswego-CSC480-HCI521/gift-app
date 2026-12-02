@@ -24,7 +24,7 @@ npm run test:e2e:live                 # run every live test against the producti
 npm run test:e2e:all                  # the mocked tests first, then the live tests (stops if a mocked test fails)
 npm run test:e2e:live -- --headed     # watch the browser (in a Codespace: the port 6080 desktop tab)
 npm run record:live                   # record a new live test (opens the site and the Inspector)
-npx playwright show-report playwright-report-live    # open the report from the last run
+npx playwright show-report playwright-report-live    # open the report and videos from the last run
 ```
 
 To point at a different frontend (for example one running locally with a reachable backend), set
@@ -32,6 +32,20 @@ To point at a different frontend (for example one running locally with a reachab
 Previews cannot call the API.
 
 Write down the **site URL, commit SHA, date and time, and result** with every run.
+
+## See the videos
+
+Every live test is recorded, passed or failed. After a run, use the `show-report` command above,
+click a test and scroll down to **Videos**. Include `playwright-report-live`: without it you get the
+mocked tests' report. The report is served at `http://localhost:9323` (in a Codespace, open that
+port from the **Ports** tab); press `Ctrl+C` to stop it.
+
+For the screenshot timeline, scroll to **Traces** and click the thumbnail
+([more on the trace viewer](../e2e/README.md#the-screenshot-timeline-trace-viewer)).
+
+The next live run replaces the report and videos, so copy the `playwright-report-live/` folder
+elsewhere first if you need to keep them. The recordings show the shared test account's data, so
+check them before sharing.
 
 ## Writing a live test
 

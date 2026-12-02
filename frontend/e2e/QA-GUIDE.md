@@ -129,7 +129,18 @@ This example opens a person on the People page and checks their name shows. Do i
    `--headed` shows the browser in the Desktop tab for a moment. Green and `1 passed` means it works.
    Red means a step failed, and the terminal says which line.
 5. Run everything once (`npm run test:e2e`) to make sure you did not break the others.
-6. Open a pull request and ask Front-End to review it.
+6. Watch the recording and the screenshot timeline:
+   ```bash
+   npx playwright show-report
+   ```
+   Open the **Ports** tab and open port `9323`. Click your test, then:
+   - **Videos:** scroll down and press play.
+   - **Timeline:** scroll to **Traces** and click the small picture. Hover over the strip of pictures
+     along the top to see the page at each moment, or click a step in the list to jump to it.
+
+   When you are done, click in the terminal and press `Ctrl+C`. The report only shows your latest
+   run. For live tests and CI reports, see [See the videos](README.md#see-the-videos).
+7. Open a pull request and ask Front-End to review it.
 
 ### If something goes wrong
 
