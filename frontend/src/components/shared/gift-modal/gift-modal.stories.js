@@ -134,7 +134,7 @@ export const FillInGift = {
   },
 };
 
-export const AddGiftMockup = {
+export const AddGiftModal = {
   parameters: carbonRadioAriaReadonly,
   render: () => html`
     <gift-modal
@@ -143,28 +143,28 @@ export const AddGiftMockup = {
       submit-label="Add gift"
       open
       .fields=${html`
-        <cds-dropdown data-testid="gift-modal-mockup-list" name="list" title-text="Choose a list" label="Choose a list" size="sm">
+        <cds-dropdown data-testid="gift-modal-example-list" name="list" title-text="Choose a list" label="Choose a list" size="sm">
           <cds-dropdown-item value="holiday">Holiday gifts</cds-dropdown-item>
         </cds-dropdown>
-        <cds-link data-testid="gift-modal-mockup-create-list" href="#create-list" size="sm">
+        <cds-link data-testid="gift-modal-example-create-list" href="#create-list" size="sm">
           Create a list ${iconLoader(Add16, { slot: "icon", "aria-hidden": "true" })}
         </cds-link>
-        <cds-text-input data-testid="gift-modal-mockup-name" name="gift-name" label="Gift Name" placeholder="Add Name" size="sm"></cds-text-input>
-        <cds-text-input data-testid="gift-modal-mockup-link" name="product-link" label="Product Link" placeholder="Insert link" size="sm" type="url"></cds-text-input>
-        <cds-dropdown data-testid="gift-modal-mockup-recipient" name="recipient" title-text="Recipient" label="Choose recipient" size="sm">
+        <cds-text-input data-testid="gift-modal-example-name" name="gift-name" label="Gift Name" placeholder="Add Name" size="sm"></cds-text-input>
+        <cds-text-input data-testid="gift-modal-example-link" name="product-link" label="Product Link" placeholder="Insert link" size="sm" type="url"></cds-text-input>
+        <cds-dropdown data-testid="gift-modal-example-recipient" name="recipient" title-text="Recipient" label="Choose recipient" size="sm">
           <cds-dropdown-item value="sam">Sam Rivera</cds-dropdown-item>
         </cds-dropdown>
-        <cds-dropdown data-testid="gift-modal-mockup-occasion" name="occasion" title-text="Occasion" label="Choose Occasion" size="sm">
+        <cds-dropdown data-testid="gift-modal-example-occasion" name="occasion" title-text="Occasion" label="Choose Occasion" size="sm">
           <cds-dropdown-item value="birthday">Birthday</cds-dropdown-item>
         </cds-dropdown>
-        <cds-date-picker data-testid="gift-modal-mockup-date" name="date" allow-input>
+        <cds-date-picker data-testid="gift-modal-example-date" name="date" allow-input>
           <cds-date-picker-input kind="single" label-text="Date" placeholder="mm/dd/yyyy" size="sm" is-fluid></cds-date-picker-input>
         </cds-date-picker>
-        <cds-dropdown data-testid="gift-modal-mockup-reminder" name="reminder" title-text="Set a reminder" label="No Reminder" size="sm">
+        <cds-dropdown data-testid="gift-modal-example-reminder" name="reminder" title-text="Set a reminder" label="No Reminder" size="sm">
           <cds-dropdown-item value="none">No Reminder</cds-dropdown-item>
           <cds-dropdown-item value="week">One week before</cds-dropdown-item>
         </cds-dropdown>
-        <cds-radio-button-group data-testid="gift-modal-mockup-status" name="status" legend-text="Select a status" orientation="vertical" label-position="right">
+        <cds-radio-button-group data-testid="gift-modal-example-status" name="status" legend-text="Select a status" orientation="vertical" label-position="right">
           <cds-radio-button value="need-to-buy" label-text="Need to buy"></cds-radio-button>
           <cds-radio-button value="purchased" label-text="Purchased"></cds-radio-button>
         </cds-radio-button-group>
@@ -174,6 +174,7 @@ export const AddGiftMockup = {
 };
 
 export const SubmitCustomForm = {
+  parameters: carbonRadioAriaReadonly,
   args: { onItemSubmit: fn() },
   argTypes: { onItemSubmit: { table: { disable: true } } },
   render: ({ onItemSubmit }) => html`
@@ -190,6 +191,13 @@ export const SubmitCustomForm = {
           name="full-name"
           label="Full Name"
         ></cds-text-input>
+        <cds-dropdown name="relationship" title-text="Relationship" label="Choose relationship">
+          <cds-dropdown-item value="friend">Friend</cds-dropdown-item>
+        </cds-dropdown>
+        <cds-radio-button-group name="contact-method" legend-text="Contact method">
+          <cds-radio-button value="email" label-text="Email"></cds-radio-button>
+          <cds-radio-button value="phone" label-text="Phone"></cds-radio-button>
+        </cds-radio-button-group>
       `}
     ></gift-modal>
   `,
@@ -201,12 +209,24 @@ export const SubmitCustomForm = {
       await userEvent.type(await nativeInput(name), "Sam Rivera");
     });
 
+    await step("Select dropdown and radio values", async () => {
+      const dropdown = named("relationship");
+      await userEvent.click(dropdown.shadowRoot.querySelector("[part='trigger-button']") ?? dropdown);
+      await userEvent.click(dropdown.querySelector("cds-dropdown-item"));
+      await userEvent.click(named("contact-method").querySelector('[value="email"]'));
+    });
+
     await step("Submit the custom form", async () => {
       await userEvent.click(host.shadowRoot.querySelector("cds-button"));
       await waitFor(() => expect(args.onItemSubmit).toHaveBeenCalledTimes(1));
       const [{ detail }] = args.onItemSubmit.mock.calls[0];
-      expect(detail.form.contains(name)).toBe(true);
-      expect(name.value).toBe("Sam Rivera");
+      const data = new FormData(detail.form);
+      expect(data.get("full-name")).toBe("Sam Rivera");
+      expect(data.get("relationship")).toBe("friend");
+      expect(data.get("contact-method")).toBe("email");
+      detail.form.requestSubmit();
+      expect(args.onItemSubmit).toHaveBeenCalledTimes(1);
+      detail.complete();
       expect(host.open).toBe(true);
     });
   },

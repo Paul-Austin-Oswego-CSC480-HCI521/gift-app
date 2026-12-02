@@ -82,19 +82,20 @@ export class GiftAddGiftModal extends LitElement {
     /* Finalized Add Gift mockup: 716px dialog and 408px form column. */
     :host([type="custom"]) cds-modal::part(dialog) {
       inline-size: 44.75rem;
-      max-inline-size: calc(100vw - var(--cds-spacing-07));
-      max-block-size: calc(100dvh - var(--cds-spacing-07));
+      max-inline-size: calc(100vw - var(--cds-spacing-07, 2rem));
+      box-sizing: border-box;
+      max-block-size: calc(100dvh - var(--cds-spacing-07, 2rem));
       border-radius: var(--radius-small);
     }
 
     :host([type="custom"]) cds-modal-header {
       margin-block-end: 0;
-      padding: var(--cds-spacing-10) var(--cds-spacing-05) 0;
+      padding: var(--cds-spacing-10, 4rem) var(--cds-spacing-05, 1rem) 0;
     }
 
     :host([type="custom"]) cds-modal-close-button {
-      inset-block-start: var(--cds-spacing-02);
-      inset-inline-end: var(--cds-spacing-02);
+      inset-block-start: var(--cds-spacing-02, .25rem);
+      inset-inline-end: var(--cds-spacing-02, .25rem);
     }
 
     :host([type="custom"]) cds-modal-heading,
@@ -111,7 +112,7 @@ export class GiftAddGiftModal extends LitElement {
     :host([type="custom"]) cds-modal-body {
       margin: 0;
       min-block-size: 0;
-      padding: var(--cds-spacing-02) var(--cds-spacing-05) var(--cds-spacing-07);
+      padding: var(--cds-spacing-02, .25rem) var(--cds-spacing-05, 1rem) var(--cds-spacing-07, 2rem);
       font-family: var(--font-family-body);
       --cds-field: var(--cds-field-02);
       --cds-label-01-font-size: 0.625rem;
@@ -156,6 +157,7 @@ export class GiftAddGiftModal extends LitElement {
 
 //When clicked
   async _submit() {
+    if (this._saving) return;
   //Read everything
     const name = this._field("gift-name").value.trim();
     const link = this._field("gift-link").value.trim();
@@ -214,11 +216,18 @@ export class GiftAddGiftModal extends LitElement {
     }
   }
 
-  // Custom forms own their data and decide when to close the modal.
+  // Callers read values with new FormData(event.detail.form), but form.checkValidity()
+  // does not validate Carbon controls. Call field.checkValidity() on each supplied
+  // field to validate it and show its Carbon error message. Empty dropdowns give "",
+  // unselected radio groups may be absent, and an untouched date picker can give
+  // the string "undefined". Call event.detail.complete() after validation fails or
+  // saving finishes (including errors) to allow another submission.
   _submitCustom(event) {
     event.preventDefault();
+    if (this._saving) return;
+    this._saving = true;
     this.dispatchEvent(new CustomEvent("item-submit", {
-      detail: { form: event.currentTarget },
+      detail: { form: event.currentTarget, complete: () => { this._saving = false; } },
       bubbles: true,
       composed: true,
     }));
@@ -333,11 +342,12 @@ export class GiftAddGiftModal extends LitElement {
       <cds-modal
         data-testid="gift-modal-dialog"
         ?open=${this.open}
+        ?prevent-close=${this._saving}
         aria-label=${heading}
         @cds-modal-closed=${this._closeModal}
       >
         <cds-modal-header>
-          <cds-modal-close-button data-testid="gift-modal-close-button"></cds-modal-close-button>
+          <cds-modal-close-button ?disabled=${this._saving} data-testid="gift-modal-close-button"></cds-modal-close-button>
           <cds-modal-heading>${heading}</cds-modal-heading>
         </cds-modal-header>
 
@@ -355,7 +365,7 @@ export class GiftAddGiftModal extends LitElement {
               type="button"
               size=${custom ? "sm" : "lg"}
               kind="primary"
-              ?disabled=${!custom && this._saving}
+              ?disabled=${this._saving}
               @click=${custom
                 ? (event) => event.currentTarget.closest("form").requestSubmit()
                 : this._submit}

@@ -87,6 +87,9 @@ describe("gift-modal", () => {
       bubbles: true,
       cancelable: true,
     }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    onSubmit.mock.calls[0][0].detail.complete();
+    submitButton.click();
     expect(onSubmit).toHaveBeenCalledTimes(2);
     expect(modal.open).toBe(true);
   });
