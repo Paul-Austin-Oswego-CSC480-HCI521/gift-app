@@ -35,8 +35,8 @@ it("is built on Carbon's content switcher with an accessible name and the three 
   ]);
 });
 
-it("starts on Auto when nothing is saved", async () => {
-  expect(picked(await renderSwitcher())).toBe("system");
+it("starts on Light when nothing is saved", async () => {
+  expect(picked(await renderSwitcher())).toBe("light");
 });
 
 it("starts on the saved choice", async () => {

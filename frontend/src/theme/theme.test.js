@@ -41,17 +41,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it("defaults to following the system when nothing is saved", () => {
-  expect(getPreference()).toBe("system");
-  mockSystem(true);
-  expect(resolveTheme()).toBe("dark");
-  mockSystem(false);
+it("defaults to light when nothing is saved", () => {
+  expect(getPreference()).toBe("light");
   expect(resolveTheme()).toBe("light");
 });
 
 it("ignores a saved value it does not recognise", () => {
   localStorage.setItem(THEME_KEY, "purple");
-  expect(getPreference()).toBe("system");
+  expect(getPreference()).toBe("light");
 });
 
 it("applies dark as both the cds--g100 class and the brand-dark attribute", () => {
@@ -73,12 +70,13 @@ it("lets an explicit choice win over the system setting", () => {
   expect(isLight()).toBe(true);
 });
 
-it("stores light and dark, and clears the key for system", () => {
+it("stores light and dark explicitly, with light as default when storage is cleared", () => {
   setPreference("dark");
   expect(localStorage.getItem(THEME_KEY)).toBe("dark");
-  setPreference("system");
-  expect(localStorage.getItem(THEME_KEY)).toBeNull();
-  expect(getPreference()).toBe("system");
+  setPreference("light");
+  expect(localStorage.getItem(THEME_KEY)).toBe("light");
+  localStorage.clear();
+  expect(getPreference()).toBe("light");
 });
 
 it("rejects an unknown preference without changing anything", () => {
@@ -103,15 +101,19 @@ it("still applies the theme when storage is unavailable", () => {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new Error("blocked");
   });
-  expect(getPreference()).toBe("system");
+  expect(getPreference()).toBe("light");
   expect(() => setPreference("dark")).not.toThrow();
   expect(isDark()).toBe(true);
 });
 
-it("follows OS changes while on system, and stops once the user picks a theme", () => {
+it("can follow OS changes when explicitly set to system, and stops once the user picks a theme", () => {
+  setPreference("system");
+  expect(isLight()).toBe(true);
+  
   const stop = watchSystemTheme();
   flipSystem(true);
   expect(isDark()).toBe(true);
+  
   flipSystem(false);
   expect(isLight()).toBe(true);
 
