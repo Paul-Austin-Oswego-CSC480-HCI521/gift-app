@@ -110,6 +110,8 @@ public class UserWishedItemResource {
 
         existing.setGiftName(item.getGiftName());
         existing.setValue(item.getValue());
+        existing.setStatus(item.getStatus());
+        existing.setPriority(item.getPriority());
         log.info("User {} updated wished item {} in their wishlist.", uid, wid);
         userRepository.save(currentUser);
         return Response.noContent().build();
