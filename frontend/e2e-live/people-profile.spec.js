@@ -16,7 +16,7 @@ test("opens and filters a live person's gift list", async ({ page }) => {
   await expect(page.getByTestId("people-profile-heading")).toHaveText(personName);
   await expect(page.getByTestId("people-profile-wishlist")).toBeVisible();
 
-  const search = page.getByRole("textbox", { name: "Search wish list" });
+  const search = page.getByTestId("wishlist-search-input").locator("input");
   const rows = page.locator('[data-testid^="wishlist-row-"]');
   if (await rows.count()) {
     const firstItem = (await rows.first().innerText()).trim();

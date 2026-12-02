@@ -5,13 +5,13 @@ test("dashboard View all links open the live People and Upcoming Dates pages", a
   await loginWithLiveCredentials(page);
   await expect(page.getByTestId("dashboard-page")).toBeVisible();
 
-  await expect(page.getByRole("link", { name: "View all People" })).toBeVisible();
-  await page.getByRole("link", { name: "View all People" }).click();
+  await expect(page.getByTestId("dashboard-people-card-view-all-link")).toBeVisible();
+  await page.getByTestId("dashboard-people-card-view-all-link").click();
   await expect(page.getByTestId("people-heading")).toBeVisible();
 
-  await page.getByRole("link", { name: "Dashboard" }).click();
+  await page.getByTestId("side-nav-dashboard-link").click();
   await expect(page.getByTestId("dashboard-page")).toBeVisible();
-  await expect(page.getByRole("link", { name: "View all Upcoming Dates" })).toBeVisible();
-  await page.getByRole("link", { name: "View all Upcoming Dates" }).click();
+  await expect(page.getByTestId("dashboard-dates-card-view-all-link")).toBeVisible();
+  await page.getByTestId("dashboard-dates-card-view-all-link").click();
   await expect(page.getByTestId("upcoming-dates-heading")).toBeVisible();
 });

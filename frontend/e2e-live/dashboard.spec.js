@@ -21,6 +21,9 @@ test.describe("live dashboard", () => {
   test("opens the add-gift modal", async ({ page }) => {
     await loginWithLiveCredentials(page);
     await expect(page.getByTestId("dashboard-page")).toBeVisible();
+    // The Add button is disabled while the dashboard loads from the (slow) live backend.
+    // Playwright does not see that on a Carbon host element, so wait for loading to finish.
+    await expect(page.getByTestId("dashboard-loading").locator("cds-inline-loading")).toHaveCount(0);
     await page.getByTestId("dashboard-gifts-add-button").click();
 
     await expect(page.getByTestId("gift-modal-name-input")).toBeVisible();

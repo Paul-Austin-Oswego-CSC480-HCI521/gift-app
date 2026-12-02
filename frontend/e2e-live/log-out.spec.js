@@ -5,8 +5,8 @@ test("logs the live test account out from the dashboard", async ({ page }) => {
   await loginWithLiveCredentials(page);
   await expect(page.getByTestId("dashboard-page")).toBeVisible();
 
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
-  await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByTestId("nav-header-logout-button")).toBeVisible();
+  await page.getByTestId("nav-header-logout-button").click();
+  await expect(page.getByTestId("login-form")).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });
