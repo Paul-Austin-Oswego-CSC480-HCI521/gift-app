@@ -15,7 +15,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     testIdAttribute: "data-testid",
     trace: "on-first-retry",
-    video: "on",
+    // Every video locally; in CI only failures, to keep the report artifact small.
+    video: process.env.CI ? "retain-on-failure" : "on",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
