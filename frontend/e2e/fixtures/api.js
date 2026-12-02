@@ -37,7 +37,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  *
  * Pass an override per endpoint as { status, body, delay } (delay is in milliseconds). Any part you
  * leave out keeps its default. Keys:
- *   login, signup, user, people (GET list), person (GET one), addPerson, addGift,
+ *   login, signup, logout, user, people (GET list), person (GET one), addPerson, addGift,
  *   wishlist (GET list), saveWishlistItem, preferences (GET),
  *   createPreferences (POST, the first save), savePreferences (PUT, later saves)
  * Examples:
@@ -84,6 +84,11 @@ export async function mockApi(page, overrides = {}) {
   await page.route(
     "**/auth/signup",
     handle("signup", () => ({ status: 201, body: { token: TEST_TOKEN, userId: TEST_USER_ID } })),
+  );
+
+  await page.route(
+    "**/auth/logout",
+    handle("logout", () => ({ status: 204, body: undefined })),
   );
 
   await page.route(
