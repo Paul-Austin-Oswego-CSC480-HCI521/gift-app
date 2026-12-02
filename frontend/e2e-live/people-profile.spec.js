@@ -6,6 +6,8 @@ test("opens and filters a live person's gift list", async ({ page }) => {
   await page.goto("/people");
 
   const people = page.locator('gift-tile[data-testid^="people-tile-"]');
+  // count() does not wait, so first wait until the page shows a person or the empty message.
+  await people.first().or(page.getByTestId("people-empty-message")).waitFor();
   if (!(await people.count())) {
     test.skip(true, "The shared live account needs at least one person to test a profile.");
   }
@@ -22,7 +24,8 @@ test("opens and filters a live person's gift list", async ({ page }) => {
   const search = page.getByTestId("wishlist-search-input").locator("input");
   const rows = page.locator('[data-testid^="wishlist-row-"]');
   if (await rows.count()) {
-    const firstItem = (await rows.first().innerText()).trim();
+    // Search by the item name (first cell), not the whole row's text.
+    const firstItem = (await rows.first().locator("cds-table-cell").first().innerText()).trim();
     await search.fill(firstItem);
     await expect(rows.first()).toBeVisible();
     await search.fill("");
