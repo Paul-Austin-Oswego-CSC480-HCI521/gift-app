@@ -77,7 +77,7 @@ dashboard.addEventListener("add-person", () => {
   window.location.assign(routes.people.path);
 });
 dashboard.addEventListener("add-date", () => {
-  window.location.assign(routes.dates.path);
+  window.location.assign(routes.gifts.path);
 });
 dashboard.addEventListener("dashboard-reload", loadData);
 addGiftModal.addEventListener("gift-added", loadData);

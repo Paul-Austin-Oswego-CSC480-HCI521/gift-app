@@ -1,6 +1,6 @@
 // Display-ready rows matching the Figma "Upcoming Dates" frame (5:25841), for stories and tests.
 // The page builds the same shape from the API with buildDateRows() in
-// components/gift-upcoming-dates/upcoming-dates-model.js.
+// components/gift-all-gifts/all-gifts-model.js.
 const row = (id, daysUntil, person, name, category, dateLabel, giftsToBuy, purchaseDateLabel) => ({
   id,
   daysUntil,
@@ -13,7 +13,7 @@ const row = (id, daysUntil, person, name, category, dateLabel, giftsToBuy, purch
   editLabel: `Edit ${person}'s ${name.toLowerCase()}`,
 });
 
-export const upcomingDates = [
+export const allGifts = [
   row("mom-birthday", 5, "Mom", "Birthday", "birthday", "Mon, Oct 19, 2026", 2, null),
   row("alex-anniversary", 10, "Alex Rivera", "Anniversary", "anniversary", "Sat, Oct 24, 2026", 0, "Sat, Oct 10, 2026"),
   row("sam-halloween", 17, "Sam", "Halloween", "halloween", "Sat, Oct 31, 2026", 0, "Mon, Oct 12, 2026"),

@@ -64,7 +64,7 @@ describe("gift-dashboard", () => {
     expect(list.map((c) => c.getAttribute("heading"))).toEqual([
       "People",
       "Gifts to Buy",
-      "Upcoming Dates",
+      "All Gifts",
     ]);
     expect(list.map((c) => c.total)).toEqual([2, 1, 1]);
   });

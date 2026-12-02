@@ -11,7 +11,7 @@ export default {
   argTypes: {
     active: {
       control: "select",
-      options: ["dashboard", "wishlist", "people", "dates"],
+      options: ["dashboard", "wishlist", "people", "gifts"],
     },
   },
   args: { active: "dashboard" },

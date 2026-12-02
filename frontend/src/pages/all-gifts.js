@@ -1,11 +1,11 @@
-// Upcoming Dates page: loads the signed-in user's people into <gift-upcoming-dates> as date rows.
+// All Gifts page: loads the signed-in user's people into <gift-all-gifts> as date rows.
 import "../app/boot-authed.js";
 import { apiFetch } from "../api/client.js";
-import "../components/gift-upcoming-dates/gift-upcoming-dates.js";
-import { buildDateRows } from "../components/gift-upcoming-dates/upcoming-dates-model.js";
+import "../components/gift-all-gifts/gift-all-gifts.js";
+import { buildDateRows } from "../components/gift-all-gifts/all-gifts-model.js";
 import { getAccessToken, getUserId, clearAccessToken } from "../auth/token-store.js";
 
-const page = document.querySelector("gift-upcoming-dates");
+const page = document.querySelector("gift-all-gifts");
 
 async function loadDates() {
   page.loading = true;

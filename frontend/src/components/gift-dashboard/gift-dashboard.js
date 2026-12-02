@@ -33,7 +33,7 @@ function formatDate(value) {
   return `${month} ${ordinal(d.getDate())}, ${d.getFullYear()}`;
 }
 
-// The dashboard's page content: three summary cards (People, Gifts to Buy, Upcoming Dates).
+// The dashboard's page content: three summary cards (People, Gifts to Buy, All Gifts).
 // It only renders what it is given (`user`, `loading`, `error`) so stories and tests need no
 // network; the page script fetches the data and listens for these events:
 //   add-person   the Add Person button was pressed
@@ -223,11 +223,11 @@ export class GiftDashboard extends LitElement {
         </dashboard-card>
 
         <dashboard-card
-          data-testid="dashboard-dates-card"
-          test-id="dashboard-dates"
-          heading="Upcoming Dates"
-          view-all-href=${routes.dates.path}
-          view-all-label="Upcoming Dates"
+          data-testid="dashboard-all-gifts-card"
+          test-id="dashboard-all-gifts"
+          heading="All Gifts"
+          view-all-href=${routes.gifts.path}
+          view-all-label="All Gifts"
           description="Keep track of important events"
           add-label="Add Date"
           .total=${dates.length}
@@ -242,8 +242,8 @@ export class GiftDashboard extends LitElement {
           ${dates.slice(0, MAX_ROWS).map(
             (d, i) => html`
               <dashboard-row
-                data-testid="dashboard-dates-row-${i}"
-                test-id="dashboard-dates-row-${i}"
+                data-testid="dashboard-all-gifts-row-${i}"
+                test-id="dashboard-all-gifts-row-${i}"
                 heading=${d.name}
                 subtitle=${formatDate(d.date)}
               ></dashboard-row>

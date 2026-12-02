@@ -1,7 +1,7 @@
 import { css } from "lit";
 
 // Shared base for a `gift-*` component that is a page's content (gift-dashboard, gift-people,
-// gift-upcoming-dates): a full-width column with the Figma 32px gap, and the page title. Page padding
+// gift-all-gifts): a full-width column with the Figma 32px gap, and the page title. Page padding
 // comes from .page-main, so the host adds none. The page title is also the `.page-title` rule in
 // brand-theme.css, but a descendant selector there cannot cross a shadow boundary, so each page
 // component adds this to its `static styles` (same reason as notification-theme.js).

@@ -207,7 +207,7 @@ export class GiftDatesTable extends LitElement {
 
   render() {
     return html`
-      <cds-table data-testid="dates-table" aria-label="Upcoming dates" locale="en" size="xl">
+      <cds-table data-testid="dates-table" aria-label="All gifts" locale="en" size="xl">
         <cds-table-head class="visually-hidden">
           <cds-table-header-row>
             <cds-table-header-cell>Days</cds-table-header-cell>

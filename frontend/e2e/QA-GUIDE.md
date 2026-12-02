@@ -152,11 +152,11 @@ Every test here runs against the fake server, so it works any time. To see all s
 |---|---|---|---|---|
 | 1 | `login-empty.spec.js` | `npm run record -- login` | Click **Log in** with both fields empty. | The login form is still showing. Also add the line below. |
 | 2 | `login-links.spec.js` | `npm run record -- login` | Click the create account link, then that page's **Log in** link. | After each click, a heading on the new page shows. |
-| 3 | `signed-out.spec.js` | `npm run record -- signed-out --url=/people` | Nothing, just open it. Repeat with `--url=/my-wishlist`, `/upcoming-dates`, `/full-preferences`, `/gift-people-profile`. | You land on the login page. One test per page. |
-| 4 | `session-expired.spec.js` | `npm run record -- session-expired`, then `people-expired`, `upcoming-dates-expired`, `preferences-expired` | Nothing, just open it. | You land on the login page. One test per scenario. |
+| 3 | `signed-out.spec.js` | `npm run record -- signed-out --url=/people` | Nothing, just open it. Repeat with `--url=/my-wishlist`, `/all-gifts`, `/full-preferences`, `/gift-people-profile`. | You land on the login page. One test per page. |
+| 4 | `session-expired.spec.js` | `npm run record -- session-expired`, then `people-expired`, `all-gifts-expired`, `preferences-expired` | Nothing, just open it. | You land on the login page. One test per scenario. |
 | 5 | `log-out.spec.js` | `npm run record -- dashboard` | Click the log out button. | You land on the login page. |
-| 6 | `dashboard-view-all.spec.js` | `npm run record -- dashboard` | Click **View all** on People. Go back. Click **View all** on Upcoming Dates. | The People page shows, then the Upcoming Dates page shows. |
-| 7 | `upcoming-dates.spec.js` | `npm run record -- upcoming-dates` | Nothing, just open it. | The three occasions show, soonest first: Jaritza's birthday, Maureen's anniversary, Jaritza's holiday. |
+| 6 | `dashboard-view-all.spec.js` | `npm run record -- dashboard` | Click **View all** on People. Go back. Click **View all** on All Gifts. | The People page shows, then the All Gifts page shows. |
+| 7 | `all-gifts.spec.js` | `npm run record -- all-gifts` | Nothing, just open it. | The three occasions show, soonest first: Jaritza's birthday, Maureen's anniversary, Jaritza's holiday. |
 
 The line for test 1 checks that no login request was sent. Paste it after your recorded steps:
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { upcomingDates } from "../../mocks/upcoming-dates.js";
+import { allGifts } from "../../mocks/all-gifts.js";
 import "./gift-dates-table.js";
 
 afterEach(() => {
@@ -24,7 +24,7 @@ describe("gift-dates-table", () => {
   });
 
   it("renders each supplied date instead of owning row data", async () => {
-    const table = await renderTable(upcomingDates);
+    const table = await renderTable(allGifts);
     const rows = [...table.shadowRoot.querySelectorAll("cds-table-row")];
 
     expect(rows).toHaveLength(5);
@@ -33,7 +33,7 @@ describe("gift-dates-table", () => {
   });
 
   it("renders purchased and not-purchased summaries from row status", async () => {
-    const table = await renderTable(upcomingDates);
+    const table = await renderTable(allGifts);
     const rows = [...table.shadowRoot.querySelectorAll("cds-table-row")];
 
     expect(text(rows[0])).toContain("2 gifts to buy");
@@ -45,7 +45,7 @@ describe("gift-dates-table", () => {
   });
 
   it("uses specific accessible labels for occasion and edit controls", async () => {
-    const table = await renderTable(upcomingDates);
+    const table = await renderTable(allGifts);
     const firstRow = table.shadowRoot.querySelector("cds-table-row");
 
     expect(firstRow.querySelector('cds-table-cell[aria-label="Birthday"]')).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe("gift-dates-table", () => {
   });
 
   it("keeps the table headers available while visually hiding them", async () => {
-    const table = await renderTable(upcomingDates);
+    const table = await renderTable(allGifts);
     const head = table.shadowRoot.querySelector("cds-table-head");
     const headers = [...head.querySelectorAll("cds-table-header-cell")].map(text);
 
@@ -64,7 +64,7 @@ describe("gift-dates-table", () => {
   });
 
   it("emits date-edit with the row id when the edit button is pressed", async () => {
-    const table = await renderTable(upcomingDates);
+    const table = await renderTable(allGifts);
     const onEdit = vi.fn();
     table.addEventListener("date-edit", onEdit);
 
@@ -76,8 +76,8 @@ describe("gift-dates-table", () => {
 
   it("draws occasion pictograms at 32px and falls back to the calendar", async () => {
     const table = await renderTable([
-      upcomingDates[0],
-      { ...upcomingDates[0], id: "x", occasion: { name: "Graduation", dateLabel: "", category: "other" } },
+      allGifts[0],
+      { ...allGifts[0], id: "x", occasion: { name: "Graduation", dateLabel: "", category: "other" } },
     ]);
     const icons = [...table.shadowRoot.querySelectorAll(".occasion-cell svg.occasion-icon")];
 
@@ -90,7 +90,7 @@ describe("gift-dates-table", () => {
   });
 
   it("does not use zebra striping for status", async () => {
-    const table = await renderTable(upcomingDates);
+    const table = await renderTable(allGifts);
 
     expect(table.shadowRoot.querySelector("cds-table")).not.toHaveAttribute("use-zebra-styles");
   });

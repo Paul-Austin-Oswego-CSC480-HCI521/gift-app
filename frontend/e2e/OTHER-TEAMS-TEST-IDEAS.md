@@ -15,8 +15,8 @@ message, and redirect, plus real routing. They use the fake server.
 
 | Idea | Why it is not covered already | Scenario |
 |---|---|---|
-| A 500 from the server shows the error banner on People, Upcoming Dates, Dashboard and Wish List | Stories pass `error` to the component by hand. Nothing checks that each page script turns a failed fetch into that error. | `people-error`, `upcoming-dates-error`, `dashboard-error`, `wishlist-error` |
-| A 401 redirects to the login page on every page | Page scripts call `clearAccessToken()` and redirect. No unit test or story runs that. (QA's guide covers sign-in redirects as user flows, so only add this if you want a per-page check.) | `session-expired`, `people-expired`, `upcoming-dates-expired`, `preferences-expired` |
+| A 500 from the server shows the error banner on People, All Gifts, Dashboard and Wish List | Stories pass `error` to the component by hand. Nothing checks that each page script turns a failed fetch into that error. | `people-error`, `all-gifts-error`, `dashboard-error`, `wishlist-error` |
+| A 401 redirects to the login page on every page | Page scripts call `clearAccessToken()` and redirect. No unit test or story runs that. (QA's guide covers sign-in redirects as user flows, so only add this if you want a per-page check.) | `session-expired`, `people-expired`, `all-gifts-expired`, `preferences-expired` |
 | Create account: a 409 shows "An account with those details already exists." | `create-account.js` maps the status to this text. The form stories only pass `errorMessage` in. | `signup-conflict` |
 | Person profile: a missing person shows the error and back link, a bad id shows "No valid person was selected" | The component test passes an error in. The page script decides which message. | `profile-missing`, `profile-invalid` |
 | Wish list: a failed save shows the error in the editor | The table story and test cover validation only, not a rejected request. | `wishlist-save-error` |

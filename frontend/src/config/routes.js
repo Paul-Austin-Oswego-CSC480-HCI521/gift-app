@@ -7,7 +7,7 @@ export const routes = {
   wishlist: { label: "My Wish List", path: "/my-wishlist" },
   people: { label: "People", path: "/people" },
   "people-profile": { label: "Person Profile",path: "/gift-people-profile",},
-  dates: { label: "Upcoming Dates", path: "/upcoming-dates" },
+  gifts: { label: "All Gifts", path: "/all-gifts" },
   // Targets the side nav can navigate to that do not have pages yet.
   "add-gift": { path: "/add-gift" },
   "add-recipient": { path: "/add-recipient" },

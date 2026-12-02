@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDateRows, categoryFor, summarize } from "./upcoming-dates-model.js";
+import { buildDateRows, categoryFor, summarize } from "./all-gifts-model.js";
 
 const today = new Date("2026-10-14T12:00:00");
 const gift = (name, date, stage = "updated", purchaseDate = null) => ({

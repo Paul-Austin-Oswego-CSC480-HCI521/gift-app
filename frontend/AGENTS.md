@@ -19,7 +19,7 @@ imports or `require-auth` into a page: they come from the partials and `src/app/
 
 ### How a page's content is composed
 
-Copy `gift-dashboard`, `gift-people` and `gift-upcoming-dates`. They all follow one recipe, so a new
+Copy `gift-dashboard`, `gift-people` and `gift-all-gifts`. They all follow one recipe, so a new
 page should need **no page CSS file and no `<style>`**:
 
 1. **The HTML is thin**: `<main class="page-main" aria-label="..."><gift-<page>></gift-<page>></main>`

@@ -2,7 +2,7 @@
 //
 //   npm run record -- <scenario>        for example: npm run record -- people-empty
 //   npm run record -- --list            shows every scenario
-//   npm run record -- people --url=/upcoming-dates   start on a different page
+//   npm run record -- people --url=/all-gifts   start on a different page
 //
 // It opens a browser on the app with the same fake API and sign-in state the tests use (see
 // e2e/fixtures/), then opens the Playwright Inspector. Click Record in the Inspector and use the
@@ -32,7 +32,7 @@ const scenarios = {
   "dashboard-error": { url: "/dashboard", signedIn: true, overrides: { user: { status: 500 } }, about: "Dashboard, the server fails" },
   "session-expired": { url: "/dashboard", signedIn: true, overrides: { user: { status: 401 } }, about: "Dashboard, the sign-in has expired (you get sent to login)" },
   "people-expired": { url: "/people", signedIn: true, overrides: { people: { status: 401 } }, about: "People page, the sign-in has expired (you get sent to login)" },
-  "upcoming-dates-expired": { url: "/upcoming-dates", signedIn: true, overrides: { people: { status: 401 } }, about: "Upcoming dates, the sign-in has expired" },
+  "all-gifts-expired": { url: "/all-gifts", signedIn: true, overrides: { people: { status: 401 } }, about: "All gifts, the sign-in has expired" },
   "preferences-expired": { url: "/full-preferences", signedIn: true, overrides: { preferences: { status: 401 } }, about: "Preferences, the sign-in has expired" },
   "add-gift-error": { url: "/dashboard", signedIn: true, overrides: { addGift: { status: 500 } }, about: "Dashboard, adding a gift fails" },
 
@@ -45,9 +45,9 @@ const scenarios = {
   "profile-invalid": { url: "/gift-people-profile?personId=abc", signedIn: true, about: "Profile with a bad person id in the address" },
   "profile-missing": { url: "/gift-people-profile?personId=99", signedIn: true, overrides: { person: { status: 404 } }, about: "Profile of a person that does not exist" },
 
-  "upcoming-dates": { url: "/upcoming-dates", signedIn: true, about: "Upcoming dates with 3 occasions" },
-  "upcoming-dates-empty": { url: "/upcoming-dates", signedIn: true, overrides: { people: { body: [] } }, about: "Upcoming dates with none" },
-  "upcoming-dates-error": { url: "/upcoming-dates", signedIn: true, overrides: { people: { status: 500 } }, about: "Upcoming dates, the server fails" },
+  "all-gifts": { url: "/all-gifts", signedIn: true, about: "All gifts with 3 occasions" },
+  "all-gifts-empty": { url: "/all-gifts", signedIn: true, overrides: { people: { body: [] } }, about: "All gifts with none" },
+  "all-gifts-error": { url: "/all-gifts", signedIn: true, overrides: { people: { status: 500 } }, about: "All gifts, the server fails" },
 
   wishlist: { url: "/my-wishlist", signedIn: true, about: "Wish list with 9 items" },
   "wishlist-empty": { url: "/my-wishlist", signedIn: true, overrides: { wishlist: { body: [] } }, about: "Wish list with nothing on it" },
