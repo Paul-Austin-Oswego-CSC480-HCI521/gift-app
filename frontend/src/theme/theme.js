@@ -3,7 +3,7 @@
 // Dark is two things on <body> that must be set together (see AGENTS.md "Theming"):
 //   class="cds--g100"  +  data-carbon-theme="brand-dark"
 // Light is data-carbon-theme="brand" alone. The preference is "light", "dark" or "system"
-// (follow the OS, the default). Only an explicit choice is stored.
+// (follow the OS). The default is light. Only an explicit choice is stored.
 //
 // pages/_partials/head.html has a small inline copy of the dark-detection logic so the theme is
 // applied before first paint. Keep the storage key and the two body settings in sync with it.
@@ -17,9 +17,9 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 export const getPreference = () => {
   try {
     const saved = localStorage.getItem(THEME_KEY);
-    return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+    return saved === "light" || saved === "dark" || saved === "system" ? saved : "light";
   } catch {
-    return "system";
+    return "light";
   }
 };
 
@@ -56,12 +56,7 @@ export const applyTheme = (preference = getPreference()) => {
 export const setPreference = (preference) => {
   if (!PREFERENCES.includes(preference)) return getPreference();
   try {
-    // Only save explicit "light" or "dark" choices. "system" (the default) is not saved.
-    if (preference === "system") {
-      localStorage.removeItem(THEME_KEY);
-    } else {
-      localStorage.setItem(THEME_KEY, preference);
-    }
+    localStorage.setItem(THEME_KEY, preference);
   } catch {
     // storage unavailable; the choice just won't persist across visits
   }
