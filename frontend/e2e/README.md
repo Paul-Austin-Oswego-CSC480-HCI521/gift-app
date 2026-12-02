@@ -14,11 +14,46 @@ npx playwright test login         # only files matching "login"
 npx playwright test --headed      # watch a real browser window
 npm run test:e2e:all              # mocked tests, then the live tests (by hand, when the server is awake; never in CI)
 npx playwright codegen http://localhost:5173   # record clicks and get locator suggestions
-npx playwright show-report        # open the HTML report from the last run
+npx playwright show-report        # open the HTML report (and videos) from the last run
 ```
 
-If a test fails in CI, download the `playwright-report` artifact from the run and open
-`index.html`. Failed-then-retried tests include a trace you can step through.
+## See the videos
+
+Run the tests, then open the report. Both commands run from `frontend/`.
+
+| Tests | Run | Open the report and videos |
+|---|---|---|
+| Mocked (`e2e/`) | `npm run test:e2e` | `npx playwright show-report` |
+| Live (`e2e-live/`) | `npm run test:e2e:live` ([set up the test account first](../e2e-live/README.md#before-you-run)) | `npx playwright show-report playwright-report-live` |
+
+`show-report` serves the report at `http://localhost:9323` (in a Codespace, open that port from the
+**Ports** tab). Click a test and scroll down to **Videos**. Press `Ctrl+C` to stop the server.
+
+| Where the tests ran | Which tests have a video |
+|---|---|
+| Mocked, on your machine | Every test |
+| Mocked, in CI | Only failed attempts, including those of a test that passed on retry |
+| Live | Every test |
+
+Each run replaces that suite's earlier report, so it shows only the tests from the latest run. For
+example, `npx playwright test login` leaves a report with just the login tests.
+`npm run test:e2e:all` writes both reports, but skips the live tests if a mocked test fails.
+
+### From a CI run
+
+1. On the workflow run's page in GitHub, download the `playwright-report` artifact (kept for 7 days).
+2. Unzip it into an empty folder.
+3. From `frontend/`, run `npx playwright show-report <path to that folder>`.
+
+Live tests do not run in CI.
+
+### The screenshot timeline (trace viewer)
+
+In the report, click a test, scroll down to **Traces** and click the thumbnail. The filmstrip along
+the top is the timeline: hover over it to preview the page, or click an action to see that step.
+Local mocked runs and live runs have a trace for every test; in CI only a test's first retry does.
+Use `show-report` to get there, because the trace viewer does not work from a double-clicked
+`index.html`.
 
 ## Which folder does my test go in?
 
