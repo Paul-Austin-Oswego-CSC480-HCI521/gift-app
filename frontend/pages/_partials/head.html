@@ -17,7 +17,8 @@
   (function () {
     try {
       var saved = localStorage.getItem("theme");
-      var dark = saved === "dark";
+      // Apply dark if explicitly saved as "dark", or if nothing is saved and OS prefers dark.
+      var dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       if (!dark) return;
       document.documentElement.style.colorScheme = "dark";
       new MutationObserver(function (_changes, observer) {
