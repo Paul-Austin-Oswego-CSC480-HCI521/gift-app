@@ -13,6 +13,9 @@ test("opens and filters a live person's gift list", async ({ page }) => {
   const person = people.first();
   const personName = (await person.innerText()).trim();
   await person.click();
+  
+  // Wait for profile to fully load
+  await expect(page.getByTestId("people-profile-heading")).toBeVisible();
   await expect(page.getByTestId("people-profile-heading")).toHaveText(personName);
   await expect(page.getByTestId("people-profile-wishlist")).toBeVisible();
 
