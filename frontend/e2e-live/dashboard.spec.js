@@ -1,0 +1,28 @@
+import { test, expect } from "@playwright/test";
+import { loginWithLiveCredentials } from "./credentials.js";
+
+test.describe("live dashboard", () => {
+  test("shows dashboard cards with the account's live data", async ({ page }) => {
+    await loginWithLiveCredentials(page);
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await expect(page.getByTestId("dashboard-page")).toBeVisible();
+    await expect(page.getByTestId("dashboard-people-card")).toBeVisible();
+    await expect(page.getByTestId("dashboard-gifts-card")).toBeVisible();
+    await expect(page.getByTestId("dashboard-dates-card")).toBeVisible();
+  });
+
+  test("sends a signed-out visitor to the login page", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("login-form")).toBeVisible();
+  });
+
+  test("opens the add-gift modal", async ({ page }) => {
+    await loginWithLiveCredentials(page);
+    await expect(page.getByTestId("dashboard-page")).toBeVisible();
+    await page.getByTestId("dashboard-gifts-add-button").click();
+
+    await expect(page.getByTestId("gift-modal-name-input")).toBeVisible();
+  });
+});

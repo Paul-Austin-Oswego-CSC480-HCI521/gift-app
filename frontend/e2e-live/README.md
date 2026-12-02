@@ -37,8 +37,10 @@ Write down the **site URL, commit SHA, date and time, and result** with every ru
 
 - Record with `npm run record:live`, then paste the steps into a new `e2e-live/<feature>.spec.js`.
   Import `test` and `expect` from `@playwright/test` (not from `../e2e/fixtures`, which mocks the API).
-- Get the account from `liveCredentials()` in `credentials.js`. Never type a real password into a
-  recorded test; replace it with the variable.
+- Use `loginWithLiveCredentials(page)` from `credentials.js` for the shared account. Never type a
+  real password into a recorded test; replace it with the environment-backed helper.
+- The live specs mirror the scenarios in `../e2e/`, but must not assume mock names or dates. Assert
+  against the shared account's current data, including its empty states, and avoid persistent writes.
 - **Clean up after yourself.** Delete anything the test creates so the shared account stays reusable.
 - Tests run one at a time and never retry, because a retry could repeat a write.
 
@@ -47,6 +49,12 @@ Write down the **site URL, commit SHA, date and time, and result** with every ru
 | File | What it does |
 |---|---|
 | `smoke.spec.js` | Real login reaches the dashboard. The add-a-gift step is `fixme` until a developer adds cleanup. |
+| `login.spec.js`, `login-empty.spec.js`, `login-links.spec.js` | Real login, invalid credentials, client-side required-field validation, and auth-page navigation. |
+| `dashboard.spec.js`, `dashboard-view-all.spec.js`, `log-out.spec.js` | Live dashboard, add-gift modal, page navigation, signed-out redirect, and logout. |
+| `people.spec.js`, `people-profile.spec.js` | Live people listing/search and a person's gift-list search/filter. The profile test is skipped if the account has no people. |
+| `upcoming-dates.spec.js` | Upcoming dates and metrics from the live account, including its empty state. |
+| `signed-out.spec.js` | Protected pages redirect signed-out visitors to login. |
+| `session-expired.spec.js` | Logs in, invalidates the browser's token, and verifies each protected page returns to login after the real API responds with 401. |
 | `global-setup.js` | Wakes the backend before the run, and stops with BLOCKED if it does not wake. |
 | `credentials.js` | Reads the test account from the environment. |
 | `../playwright.live.config.js` | Separate config. The main `playwright.config.js` only looks in `e2e/`. |
