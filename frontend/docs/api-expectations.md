@@ -8,46 +8,42 @@ This is what the Frontend expects from the Open Liberty backend, and what the ba
 | --- | --- | --- |
 | Local | `http://localhost:5173` (`npm run dev`) | `http://localhost:9080/gift-app/api` (`mvn liberty:dev`) |
 | Production | `https://gift-app-project.netlify.app` (Netlify) | `https://gift-app-rppl.onrender.com/gift-app/api` (Render) |
-| Netlify Deploy Preview | `https://deploy-preview-<n>--gift-app-project.netlify.app` | Cannot call the API: the backend's CORS allows only the production origin |
+| Netlify Deploy Preview | `https://deploy-preview-<n>--gift-app-project.netlify.app` | Not supported: the backend's CORS allows only the production origin |
 
 All API paths are under the `/gift-app` context root and the `/api` JAX-RS application path. For example the health check is `GET /gift-app/api/ping`.
 
-## Two separate servers, two origins
+## Two servers, one browser origin
 
-The frontend is a decoupled SPA served separately from Open Liberty in every environment, so the browser makes cross-origin requests and CORS must allow the frontend's origin.
+The frontend is a decoupled SPA served separately from Open Liberty. The browser calls `/api` on the frontend's own origin (`src/api/client.js`), and the dev server or Netlify forwards the request to the backend. This keeps the `SameSite=Strict` login cookie same-site.
 
 - **Local CORS:** the Maven build sets `cors.allowed.domain` to `http://localhost:5173` (the Vite dev origin) in `pom.xml`.
-- **Production CORS:** Render's `FRONTEND_ORIGIN` environment variable is the single allowed origin (the production Netlify URL, no trailing slash). Liberty's `cors` element in `server.xml` reads it through `cors.allowed.domain`. Origins that are not listed, including Netlify Deploy Previews, are blocked by the browser. Do not allow all origins. See the [ADR: Deployment Target](../../../../wiki/ADR-Deployment-Target).
+- **Production CORS:** Render's `FRONTEND_ORIGIN` environment variable is the single allowed origin (the production Netlify URL, no trailing slash). Liberty's `cors` element in `server.xml` reads it through `cors.allowed.domain`. Netlify Deploy Previews and branch deploys have other origins, so do not rely on them for API calls. Do not allow all origins. See the [ADR: Deployment Target](../../../../wiki/ADR-Deployment-Target).
 - **Local development:** requests go to the same origin under `/api`. Vite forwards them to `http://localhost:9080/gift-app/api`, even when a local `.env` still contains the old direct API URL.
-- **Production builds:** `VITE_API_BASE_URL` can override the default `/api` at build time. For same-origin routing on Netlify, set it to `/api` or unset it and configure the hosting rewrite to the backend.
+- **Production routing:** the `/api/*` redirect in `/netlify.toml` proxies to `https://gift-app-rppl.onrender.com/gift-app/api/*`. `VITE_API_BASE_URL` is not read by the frontend.
 
 ## Auth
 
-Per the course's JWT requirement, the frontend signs in once and sends a bearer token on authenticated requests.
+The frontend signs in once, and the browser sends the JWT cookie on later requests. See [cookie authentication](../../docs/cookie-auth.md).
 
 `POST /auth/login` with JSON `{ "email": "...", "password": "..." }` returns:
 
-- `200` with `{ "token": "<jwt>", "userId": <number> }`
+- `200` with `{ "userId": <number> }`, and the JWT in the `gift_access_token` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`)
 - `400` with `{ "message": "Email and password are required." }`
 - `401` with `{ "message": "Invalid email or password." }`
 
+`POST /auth/logout` returns `204` and clears the cookie.
+
 `POST /auth/signup` with JSON `{ "firstName": "...", "surname": "...", "email": "...", "password": "..." }` creates an account and returns:
 
-- `201` with the same `{ "token": "<jwt>", "userId": <number> }` body as login (the frontend currently ignores it and sends the user to the login page)
+- `201` with `{ "token": "<jwt>", "userId": <number> }` and no cookie (the frontend ignores the body and sends the user to the login page)
 - `400` with an empty body when a field is missing or blank, or the password fails the password rules
 - `409` with an empty body when the email is already in use
 
-The frontend then sends the token on authenticated requests:
-
-```
-Authorization: Bearer <token>
-```
-
-- `/auth/login`, `/auth/signup` and `/ping` are public. The `/user/...` resources are intended to require a valid token with the `user` role.
-- The token is stored in `sessionStorage` by `src/auth/token-store.js`. That file notes this is a stopgap because scripts can read it; a better approach is still open.
+- `/auth/login`, `/auth/signup`, `/auth/logout` and `/ping` are public. The `/user/...` resources are intended to require a valid token with the `user` role.
+- Scripts cannot read the cookie. `src/auth/token-store.js` keeps only the `userId` in `sessionStorage`, and `src/auth/require-auth.js` checks the session with a protected request.
 - The login page ignores "remember me" until the backend supports persistent sessions.
 - Tokens are signed with Liberty's auto-generated keys, so a backend restart or redeploy invalidates existing tokens and users must log in again. The issuer comes from the `jwt.issuer` setting (`JWT_ISSUER` on Render).
-- `src/api/client.js` (`apiFetch`) attaches the token when a `token` option is passed, and throws an `Error` with a `status` property on non-2xx responses.
+- `src/api/client.js` (`apiFetch`) sends same-origin cookies, and throws an `Error` with a `status` property on non-2xx responses.
 
 ## Endpoints that exist today
 
@@ -57,7 +53,8 @@ These are the JAX-RS resources in the backend (all JSON in and out); see the cla
 | --- | --- | --- |
 | `/ping` | GET | Health check; returns `{ "status": "OK" }`. Public. |
 | `/auth/login` | POST | Email/password login. Public. |
-| `/auth/signup` | POST | Create an account; returns a token like login. Public. |
+| `/auth/signup` | POST | Create an account; returns a token in the body. Public. |
+| `/auth/logout` | POST | Clear the login cookie. Public. |
 | `/user`, `/user/{id}` | `/user`: GET; `/user/{id}`: GET, PUT, DELETE | Users. Accounts are created through `/auth/signup`, not `POST /user`. |
 | `/user/{uid}/preferences` | GET, POST, PUT, DELETE | The user's own preferences (a `UserAttribute` record: sizes, favorites, likes and dislikes). The frontend treats it as one record per user and there is no `{aid}` in the path, but the database does not enforce that (see the backend tickets). |
 | `/user/{uid}/wished_items[/{wid}]` | `/wished_items`: GET, POST; `/wished_items/{wid}`: PUT, DELETE | The user's wishlist items (`giftName`, `value`) |
@@ -74,7 +71,7 @@ The `/db` development endpoint exists only in local builds; the production image
 - JSON in, JSON out.
 - Login errors use `{ "message": "..." }` with a real HTTP status. Other resources do not yet share one error shape; prefer the HTTP status code and treat bodies as optional until Backend standardizes this.
 - Resource shapes (gift, person, user, and so on) come from the entity classes and the database schema ([ADR: Database](../../../../wiki/ADR-Database)), which is Backend's call in coordination with Requirements.
-- Pages read the signed-in user's ID from `getUserId()` in `src/auth/token-store.js`, which login fills from the `userId` in the login response. The wishlist API (`src/api/wishlist.js`) reads the same ID from the token's `sub` claim instead.
+- Pages and the wishlist API (`src/api/wishlist.js`) read the signed-in user's ID from `getUserId()` in `src/auth/token-store.js`, which login fills from the `userId` in the login response.
 
 ## Questions / coordination
 
