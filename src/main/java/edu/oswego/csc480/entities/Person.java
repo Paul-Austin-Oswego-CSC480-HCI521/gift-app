@@ -23,6 +23,8 @@ public class Person {
     private String firstName;
     @Column(name="last_name")
     private String lastName;
+    @Column(name="email_address")
+    private String email;
     @Column(name = "full_name", insertable = false, updatable = false)
     private String fullName;
 
@@ -49,6 +51,12 @@ public class Person {
     }
     public String getLastName() {
         return lastName;
+    }
+    public String getEmail() {
+        return email;
+    }
+    public void setEmail(String email) {
+        this.email = email;
     }
     public List<PersonAttribute> getAttributes() {
         return attributes;

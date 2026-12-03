@@ -35,7 +35,7 @@ async function loadPeople() {
 }
 
 async function addPerson(event) {
-  const { firstName, lastName } = event.detail;
+  const { firstName, lastName, email } = event.detail;
 
   try {
     await apiFetch(
@@ -49,6 +49,7 @@ async function addPerson(event) {
         body: JSON.stringify({
           firstName,
           lastName,
+          email: email?.trim() || null,
           fullName: `${firstName} ${lastName}`,
         }),
       }
