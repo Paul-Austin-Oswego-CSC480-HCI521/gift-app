@@ -7,6 +7,9 @@ Local API base: `https://localhost:9443/gift-app/api`.
 - `POST /auth/login` still accepts JSON with `email` and `password`.
   Success returns `200` with only `userId` in JSON. The JWT is sent in the
   `gift_access_token` cookie instead of the response body.
+- `POST /auth/signup` returns `201 Created`, the new user's `Location`, and
+  only `userId` in JSON. It sets the same cookie as login, so the new user can
+  access protected pages right away.
 - The cookie is host-only, with `Path=/`, `HttpOnly`, `Secure`, and
   `SameSite=Strict`. It is a session cookie; the existing one-hour JWT expiry
   still applies. Login does not use the separate three-day token method.
@@ -14,7 +17,7 @@ Local API base: `https://localhost:9443/gift-app/api`.
   role and ownership checks still apply.
 - `POST /auth/logout` returns `204` and clears the same cookie with `Max-Age=0`.
   This removes the browser cookie but does not revoke copies of an issued JWT.
-- Successful login and logout use `Cache-Control: private, no-store`.
+- Successful signup, login, and logout use `Cache-Control: private, no-store`.
 
 ## Frontend handoff
 

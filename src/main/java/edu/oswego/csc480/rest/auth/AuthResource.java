@@ -114,8 +114,11 @@ public class AuthResource {
 
         user = uRepo.save(user);
         String token = tokens.mintAccessToken(user.getId(), List.of("user"), user.getEmail());
-        LoginResponse tokenObject = new LoginResponse(token, user.getId());
-        return Response.created(UriBuilder.fromPath("user/" + user.getId()).build()).entity(tokenObject).build();
+        return Response.created(UriBuilder.fromPath("user/" + user.getId()).build())
+                .entity(Map.of("userId", user.getId()))
+                .type(MediaType.APPLICATION_JSON_TYPE)
+                .header("Cache-Control", CACHE_CONTROL)
+                .cookie(authCookie(token).build()).build();
     }
 
     @POST

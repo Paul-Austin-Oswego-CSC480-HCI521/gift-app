@@ -4,7 +4,6 @@ import edu.oswego.csc480.entities.User;
 import edu.oswego.csc480.repositories.UserRepository;
 import edu.oswego.csc480.rest.auth.AuthResource;
 import edu.oswego.csc480.rest.auth.LoginRequest;
-import edu.oswego.csc480.rest.auth.LoginResponse;
 import edu.oswego.csc480.security.PasswordService;
 import edu.oswego.csc480.utils.auth.JwtService;
 import jakarta.ws.rs.core.MediaType;
@@ -222,9 +221,18 @@ public class AuthResourceTest {
         try (Response response = resource.signup(form)) {
             assertEquals(201, response.getStatus());
             assertEquals("user/42", response.getLocation().toString());
-            LoginResponse result = assertInstanceOf(LoginResponse.class, response.getEntity());
-            assertEquals("test-token", result.getToken());
-            assertEquals(Integer.valueOf(42), result.getUserId());
+            assertEquals(Map.of("userId", 42), response.getEntity());
+            NewCookie cookie = response.getCookies().get("gift_access_token");
+            assertNotNull(cookie);
+            assertEquals("test-token", cookie.getValue());
+            assertEquals("/", cookie.getPath());
+            assertNull(cookie.getDomain());
+            assertTrue(cookie.isHttpOnly());
+            assertTrue(cookie.isSecure());
+            assertEquals(NewCookie.SameSite.STRICT, cookie.getSameSite());
+            assertEquals(NewCookie.DEFAULT_MAX_AGE, cookie.getMaxAge());
+            assertEquals(MediaType.APPLICATION_JSON_TYPE, response.getMediaType());
+            assertEquals("private, no-store", response.getHeaderString("Cache-Control"));
         }
 
         verify(users, never()).findByUsername(any());
