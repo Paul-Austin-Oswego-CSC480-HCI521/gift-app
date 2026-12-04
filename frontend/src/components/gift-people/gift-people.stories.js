@@ -55,7 +55,7 @@ export const AddPerson = {
       const save = root.querySelector('cds-button[type="submit"]');
       await userEvent.click(save.shadowRoot.querySelector("button"));
       await waitFor(() => expect(args.onAddPerson).toHaveBeenCalledTimes(1));
-      expect(args.onAddPerson.mock.calls[0][0].detail).toEqual({ firstName: "Ada", lastName: "Lovelace" });
+      expect(args.onAddPerson.mock.calls[0][0].detail).toEqual({ firstName: "Ada", lastName: "Lovelace", email: "" });
     });
   },
 };

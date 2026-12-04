@@ -9,6 +9,7 @@ deployment policy, or other team processes.
 - `frontend-structure.md`: where page HTML, Web Components, stories, and styles live.
 - `carbon-conventions.md`: current Carbon Web Components usage and the coding conventions that follow from it.
 - `api-expectations.md`: the working contract between the frontend and backend.
+- `person-preferences.md`: where the person profile's preferences come from and how color swatches work.
 - `clarity-unmoderated-testing.md`: how the production Clarity integration works; using it for usability work is optional.
 - `frontend-testing.md`: how to write and run the frontend's local unit/component tests (Vitest + Testing Library) — Full Stack's unit/function testing responsibility, not QA's end-to-end/regression testing.
 
