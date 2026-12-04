@@ -46,6 +46,19 @@ describe("gift-people", () => {
     expect(personTiles(el).map((tile) => tile.textContent.trim())).toEqual(["River Stone"]);
   });
 
+  it("names the clear button, and clearing the search shows everyone again", async () => {
+    const el = await renderPeople({ search: "riv" });
+    const search = el.shadowRoot.querySelector("cds-search");
+    await search.updateComplete;
+    const clear = search.shadowRoot.querySelector("button");
+    expect(clear).toHaveAttribute("aria-label", "Clear search");
+
+    clear.click();
+    await el.updateComplete;
+    expect(el.search).toBe("");
+    expect(personTiles(el)).toHaveLength(people.length);
+  });
+
   it("shows an empty message with no people, and a no-match message for a search", async () => {
     const el = await renderPeople({ people: [] });
     expect(el.shadowRoot.querySelector(".message")).toHaveTextContent("No people yet.");
@@ -199,5 +212,65 @@ describe("gift-people sticky header", () => {
     expect(header.querySelector("h1")).not.toBeNull();
     expect(header.querySelector("cds-search")).not.toBeNull();
     expect(header.querySelector("cds-button")).not.toBeNull();
+  });
+});
+
+
+describe("gift-people announcements, retry and Enter", () => {
+  const region = (el) => el.shadowRoot.querySelector('[data-testid="people-live-region"]');
+
+  it("keeps a polite live region in place and adds messages into it", async () => {
+    const el = await renderPeople();
+    const before = region(el);
+    expect(before).toHaveAttribute("aria-live", "polite");
+
+    el.error = "Could not add Grace Hopper";
+    el.success = "Ada Lovelace was added.";
+    await el.updateComplete;
+
+    expect(region(el)).toBe(before);
+    for (const id of ["people-error-banner", "people-success-banner"]) {
+      const banner = before.querySelector(`[data-testid="${id}"]`);
+      // Not Carbon's default role="status", which would be a second live region inside this one.
+      expect(banner).toHaveAttribute("role", "group");
+    }
+  });
+
+  it("offers a retry after a failed first load instead of saying there are no people", async () => {
+    const el = await renderPeople({ people: [], loadFailed: true, error: "Could not load your people" });
+    expect(el.shadowRoot.querySelector('[data-testid="people-empty-message"]')).toBeNull();
+    const reload = vi.fn();
+    el.addEventListener("people-reload", reload);
+    // Non-bubbling: jsdom cannot run Carbon's document-level tooltip handler.
+    el.shadowRoot.querySelector('[data-testid="people-retry-button"]').dispatchEvent(new MouseEvent("click"));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("returns focus to Add Person when the form closes or a message is dismissed", async () => {
+    const el = await renderPeople({ success: "Saved" });
+    const add = el.shadowRoot.querySelector('[data-testid="people-add-button"]');
+    const focus = vi.spyOn(add, "focus");
+    el.openForm();
+    el.closeForm();
+    await el.updateComplete;
+    el.shadowRoot.querySelector('[data-testid="people-success-banner"]').dispatchEvent(
+      new CustomEvent("cds-notification-closed", { bubbles: true, composed: true }),
+    );
+    await vi.waitFor(() => expect(focus).toHaveBeenCalledTimes(2));
+  });
+
+  it("saves on Enter in a field, once", async () => {
+    const el = await renderPeople();
+    el.openForm();
+    await el.updateComplete;
+    const first = el.shadowRoot.querySelector('[name="firstName"]');
+    first.value = "Grace";
+    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
+    const handler = vi.fn();
+    el.addEventListener("add-person", handler);
+    const enter = () => first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true }));
+    enter();
+    enter();
+    expect(handler).toHaveBeenCalledOnce();
   });
 });

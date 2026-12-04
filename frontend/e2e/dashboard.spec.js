@@ -23,3 +23,11 @@ test.describe("dashboard", () => {
     await expect(page.getByTestId("gift-modal-name-input")).toBeVisible();
   });
 });
+
+test("Add Person on the dashboard opens the add form", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Add Person" }).click();
+
+  await expect(page.getByTestId("people-add-form")).toBeVisible();
+});

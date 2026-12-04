@@ -95,6 +95,9 @@ describe("people page: adding a person", () => {
     page.submitPerson(new Event("submit"));
     await vi.waitFor(() => expect(page.people).toHaveLength(2));
     expect(api.state.posts).toBe(2);
+    // The retry carries the same key, so the backend cannot create the person twice.
+    const keys = api.apiFetch.mock.calls.filter(([, o]) => o?.method === "POST").map(([, o]) => o.headers["Idempotency-Key"]);
+    expect(keys[1]).toBe(keys[0]);
     expect(page.error).toBe("");
   });
 
@@ -128,5 +131,46 @@ describe("people page: adding a person", () => {
     page.submitPerson(new Event("submit"));
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
     vi.unstubAllGlobals();
+  });
+});
+
+describe("people page: RPV003 and a failed load", () => {
+  it("sends one person for five clicks on Save Person, then confirms", async () => {
+    const pending = deferred();
+    const api = fakeApi(() => pending.promise);
+    const page = await openPage(api);
+    await page.updateComplete;
+    const button = page.shadowRoot.querySelector('[data-testid="people-save-button"]');
+
+    // Non-bubbling: jsdom cannot run Carbon's document-level tooltip handler.
+    for (let click = 0; click < 5; click += 1) button.dispatchEvent(new MouseEvent("click"));
+    await settle();
+    expect(api.state.posts).toBe(1);
+
+    api.state.people.push(grace);
+    pending.resolve();
+    await vi.waitFor(() => expect(page.people).toHaveLength(2));
+    await page.updateComplete;
+    expect(page.success).toBe("Grace Hopper was added.");
+    expect(page.showForm).toBe(false);
+  });
+
+  it("marks a failed load and recovers on retry", async () => {
+    let fail = true;
+    const apiFetch = vi.fn(async () => {
+      if (fail) throw httpError(500);
+      return [ada];
+    });
+    await loadPage("./people.js", { apiFetch, bodyHtml: "<gift-people></gift-people>" });
+    const page = document.querySelector("gift-people");
+    await vi.waitFor(() => expect(page.loadFailed).toBe(true));
+    await page.updateComplete;
+    expect(page.error).toContain("Could not load your people");
+
+    fail = false;
+    page.shadowRoot.querySelector('[data-testid="people-retry-button"]').dispatchEvent(new MouseEvent("click"));
+    await vi.waitFor(() => expect(page.people).toHaveLength(1));
+    expect(page.loadFailed).toBe(false);
+    expect(page.error).toBe("");
   });
 });

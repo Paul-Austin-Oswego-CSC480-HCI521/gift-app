@@ -41,3 +41,9 @@ it("edits a copy and cancel leaves the original item unchanged", async () => {
   expect(host.items[0].giftName).toBe("Item 1");
   host.closeEditor(); expect(host._draft).toBeNull();
 });
+
+it("never saves an item without a priority", async () => {
+  const host = await setup(); const saved = vi.fn(); host.addEventListener("wishlist-save", saved);
+  host._edit(); host._draft = { ...host._draft, giftName: "Game", value: "1", priority: "" }; host._submit();
+  expect(saved.mock.calls[0][0].detail.priority).toBe("Medium");
+});

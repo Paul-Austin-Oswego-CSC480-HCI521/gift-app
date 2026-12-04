@@ -9,7 +9,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-const gift = { giftName: "Telescope", value: "25.00", status: "Need to buy" };
+const gift = { giftName: "Telescope", value: "25.00", priority: "High", status: "Wanted" };
 
 // Fake API: GET person returns the stored gifts; POST gift goes through `onPost`.
 function fakeApi(onPost) {
@@ -60,8 +60,28 @@ describe("recipient gift editor", () => {
     expect(profile.saveSuccess).toContain("Telescope");
     expect(profile.shadowRoot.querySelector('[data-testid="people-profile-save-success"]')).not.toBeNull();
     expect(api.state.posts).toEqual([
-      expect.objectContaining({ name: "Telescope", status: { stage: "updated" } }),
+      expect.objectContaining({ name: "Telescope", price: 25, status: { stage: "updated" } }),
     ]);
+    expect(api.state.posts[0]).not.toHaveProperty("priority");
+  });
+
+  it("keeps the person and gifts on screen when the refresh after a save fails", async () => {
+    const api = fakeApi(() => {
+      const original = api.apiFetch.getMockImplementation();
+      api.apiFetch.mockImplementation(async (path, options = {}) => {
+        if (!options.method) throw httpError(503);
+        return original(path, options);
+      });
+    });
+    const { profile, table } = await openPage(api);
+
+    save(table);
+    await vi.waitFor(() => expect(profile.error).toContain("Could not load"));
+    await profile.updateComplete;
+
+    expect(profile.shadowRoot.querySelector("gift-wishlist-table")).toBe(table);
+    expect(profile.shadowRoot.querySelector('[data-testid="people-profile-refresh-error"]')).not.toBeNull();
+    expect(profile.saveSuccess).toContain("Telescope");
   });
 
   it("disables the editor while saving and forwards saving to the table", async () => {
@@ -120,5 +140,59 @@ describe("recipient gift editor", () => {
     await vi.waitFor(() => expect(table._draft).toBeNull());
     expect(api.state.posts).toHaveLength(2);
     expect(profile.saveError).toBe("");
+  });
+});
+
+describe("deleting a person", () => {
+  async function open(onDelete) {
+    const deletes = [];
+    const apiFetch = vi.fn(async (path, options = {}) => {
+      if (options.method === "DELETE") {
+        deletes.push(path);
+        return onDelete();
+      }
+      return { id: 5, fullName: "Ada Lovelace", gifts: [] };
+    });
+    window.history.replaceState(null, "", "/gift-people-profile?personId=5");
+    const assign = vi.fn();
+    vi.stubGlobal("location", { search: "?personId=5", assign, replace: vi.fn() });
+    await loadPage("./gift-people-profile.js", { apiFetch, bodyHtml: "<gift-people-profile></gift-people-profile>" });
+    const profile = document.querySelector("gift-people-profile");
+    await vi.waitFor(() => expect(profile.person).not.toBeNull());
+    profile.openDeleteDialog();
+    await profile.updateComplete;
+    const confirm = () => profile.shadowRoot.querySelector('[data-testid="people-profile-delete-confirm-button"]').dispatchEvent(new MouseEvent("click"));
+    return { profile, deletes, assign, confirm };
+  }
+
+  // Restores `location`; ResizeObserver is stubbed again in each test.
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends one DELETE for repeated clicks and returns to People", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const pending = deferred();
+    const { deletes, assign, confirm } = await open(() => pending.promise);
+
+    confirm();
+    confirm();
+    await settle();
+    expect(deletes).toEqual(["/user/1/person/5"]);
+
+    pending.resolve(null);
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/people"));
+  });
+
+  it("keeps the dialog open with an error when the delete fails", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const { profile, assign, confirm } = await open(() => {
+      throw httpError(500);
+    });
+
+    confirm();
+    await vi.waitFor(() => expect(profile.deleteError).toContain("Could not delete"));
+    await profile.updateComplete;
+    expect(profile.deleting).toBe(false);
+    expect(assign).not.toHaveBeenCalled();
+    expect(profile.shadowRoot.querySelector('[data-testid="people-profile-delete-error"]')).not.toBeNull();
   });
 });

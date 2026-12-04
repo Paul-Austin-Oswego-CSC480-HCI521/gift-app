@@ -1,6 +1,9 @@
 
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, beforeAll, vi } from "vitest";
 import "./gift-people-profile.js";
+
+// jsdom does not implement ResizeObserver, which Carbon's modal body uses.
+beforeAll(() => vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }));
 
 let profile;
 
@@ -86,5 +89,46 @@ describe("gift-people-profile sticky header", () => {
     expect(header.querySelector('[data-testid="people-profile-breadcrumb"]')).not.toBeNull();
     expect(header.querySelector("h1")).toHaveTextContent("Vanessa Maike");
     expect(header.querySelector('[data-testid="people-profile-relationship"]')).not.toBeNull();
+  });
+});
+
+describe("gift-people-profile gifts, errors and delete", () => {
+  const person = { fullName: "Vanessa Maike", attributes: [], gifts: [{ id: 1, name: "Headphones" }, { id: 2, name: "Boots", price: 12, status: { stage: "purchased" } }] };
+
+  it("shows each gift's stored status and price, and marks priority as preview", async () => {
+    const el = await createProfile(person);
+    const table = el.shadowRoot.querySelector("gift-wishlist-table");
+    expect(table.items.map((item) => [item.status, item.value])).toEqual([
+      ["Wanted", 0],
+      ["Received", 12],
+    ]);
+    table._edit();
+    await table.updateComplete;
+    expect(table.shadowRoot.querySelector('[data-testid="wishlist-editor-priority-select"]').getAttribute("label-text")).toBe("Priority (preview)");
+    expect(table.shadowRoot.querySelector(".note").textContent).toContain("not saved");
+  });
+
+  it("keeps the loaded person on screen and announces a later error", async () => {
+    const el = await createProfile(person);
+    const region = el.shadowRoot.querySelector('[data-testid="people-profile-live-region"]');
+    el.error = "Could not load this person's profile.";
+    await el.updateComplete;
+    expect(el.shadowRoot.querySelector('[data-testid="people-profile-preferences"]')).not.toBeNull();
+    expect(el.shadowRoot.querySelector("gift-wishlist-table")).not.toBeNull();
+    expect(region.querySelector('[data-testid="people-profile-refresh-error"]')).toHaveAttribute("role", "group");
+  });
+
+  it("asks for confirmation before emitting person-delete", async () => {
+    const el = await createProfile(person);
+    let deletes = 0;
+    el.addEventListener("person-delete", () => { deletes += 1; });
+    el.shadowRoot.querySelector('[data-testid="people-profile-delete-button"]').dispatchEvent(new MouseEvent("click"));
+    await el.updateComplete;
+    const modal = el.shadowRoot.querySelector('[data-testid="people-profile-delete-modal"]');
+    expect(modal.textContent).toContain("Delete Vanessa Maike?");
+    expect(modal.textContent).toContain("deletes every gift");
+    expect(deletes).toBe(0);
+    el.shadowRoot.querySelector('[data-testid="people-profile-delete-confirm-button"]').dispatchEvent(new MouseEvent("click"));
+    expect(deletes).toBe(1);
   });
 });

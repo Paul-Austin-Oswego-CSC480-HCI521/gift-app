@@ -124,3 +124,14 @@ describe("dashboard gift checkbox", () => {
     expect(dashboard.toggleError).toContain("no id");
   });
 });
+
+describe("dashboard quick actions", () => {
+  it("opens the People page with the add form requested", async () => {
+    const assign = vi.fn();
+    const dashboard = await openPage(fakeApi(() => {}));
+    vi.stubGlobal("location", { assign });
+    dashboard.dispatchEvent(new CustomEvent("add-person"));
+    expect(assign).toHaveBeenCalledWith("/people?add=1");
+    vi.unstubAllGlobals();
+  });
+});
