@@ -1,27 +1,62 @@
 name: Happo Workflow
 
+# Visual regression on the Storybook build. Screenshots are metered, so each run only captures the
+# stories its changes can affect and borrows every other screenshot from the nearest earlier report
+# (Happo's --only). frontend/scripts/happo-changed-stories.mjs decides which stories; a change that
+# touches every story (Storybook config, shared theme CSS, dependencies) still runs everything.
+#
+#   - Pull requests: changes since the base branch. Draft PRs are skipped until marked ready.
+#   - Pushes to develop/main: changes since the last successful Happo run on that branch, which
+#     keeps an up-to-date baseline for the PRs that target it.
+#   - Run workflow (manual): everything. Use it to rebuild a baseline if reports look stale.
+
 on:
-  push: { branches: [main] }
-  pull_request: { branches: [main, develop] }
+  push:
+    branches: [main, develop]
+    paths:
+      - "frontend/**"
+      - "!frontend/**/*.md"
+      - "!frontend/**/*.test.js"
+      - "!frontend/e2e/**"
+      - "!frontend/docs/**"
+      - ".github/workflows/happo.yml"
+  pull_request:
+    branches: [main, develop]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "frontend/**"
+      - "!frontend/**/*.md"
+      - "!frontend/**/*.test.js"
+      - "!frontend/e2e/**"
+      - "!frontend/docs/**"
+      - ".github/workflows/happo.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read # to find the last successful run on develop/main
+
+concurrency:
+  # A new push to a PR replaces its running check. Pushes to develop/main queue instead, so every
+  # baseline run finishes.
+  group: happo-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   happo:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    # Happo screenshot quota is exhausted until 11/18; remove this to make the check blocking again.
-    continue-on-error: true
+    defaults: { run: { working-directory: frontend } }
 
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.ref }}
-          fetch-depth: 100
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
 
       - name: Fetch main branch
-        if: github.ref != 'refs/heads/main'
-        run: git fetch origin main:main
+        run: git fetch origin main:main || true
+        working-directory: .
 
       - uses: actions/setup-node@v4
         with:
@@ -29,13 +64,60 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Choose stories to screenshot
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          base=""
+          if [ "$EVENT" = "pull_request" ]; then
+            base="$PR_BASE_SHA"
+          elif [ "$EVENT" = "push" ]; then
+            # Newest successful Happo run on this branch whose commit we build on.
+            for sha in $(gh run list --workflow happo.yml --branch "$BRANCH" --event push --status success \
+                           --limit 20 --json headSha --jq '.[].headSha'); do
+              if git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then base="$sha"; break; fi
+            done
+            # Compare against that report rather than the previous push, which may not have one.
+            [ -n "$base" ] && echo "before=--beforeSha $base" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ -z "$base" ]; then
+            echo "No baseline to diff against ($EVENT); running everything."
+            scope=FULL
+          else
+            scope=$(node scripts/happo-changed-stories.mjs "$base" HEAD)
+          fi
+
+          if [ "$scope" = "FULL" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          elif [ "$scope" = "[]" ] && [ "$EVENT" = "pull_request" ]; then
+            echo "No story can have changed; skipping Happo for this PR."
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          else
+            # On develop/main an empty list still runs, so the commit gets a (borrowed) report.
+            echo "mode=only" >> "$GITHUB_OUTPUT"
+            echo "only=$scope" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
-        working-directory: frontend
+        if: steps.scope.outputs.mode != 'none'
         run: npm ci
 
       - name: Run Happo
-        working-directory: frontend
-        run: npx happo
+        if: steps.scope.outputs.mode != 'none'
         env:
           HAPPO_API_KEY: ${{ secrets.HAPPO_API_KEY }}
           HAPPO_API_SECRET: ${{ secrets.HAPPO_API_SECRET }}
+          MODE: ${{ steps.scope.outputs.mode }}
+          ONLY: ${{ steps.scope.outputs.only }}
+          BEFORE: ${{ steps.scope.outputs.before }}
+        run: |
+          if [ "$MODE" = "only" ]; then
+            npx happo $BEFORE --only "$ONLY"
+          else
+            npx happo $BEFORE
+          fi

@@ -31,7 +31,8 @@ you view in a browser tab.
    using `npm run record -- <scenario>` below; it sets up the fake API and signed-in state.
 3. Open the virtual desktop: in the **Ports** tab at the bottom, find port **6080** ("Desktop
    (noVNC)") and click its globe icon. Click **Connect** and enter the password `vscode`. **Keep this
-   tab open.**
+   tab open.** The desktop is **white or blank until something is running in it**. That is normal:
+   it fills in when you start the recorder in Part 2.
 
 You will use **two browser tabs** from now on: the **Codespace** (VS Code: you type commands and save
 files) and the **Desktop** (where the recording happens).
@@ -42,10 +43,13 @@ This example opens a person on the People page and checks their name shows. Do i
 
 ### Record
 
-1. **Start the recorder.** In the Codespace terminal:
+1. **Start the recorder.** In the Codespace terminal (it must be in the `frontend` folder: run
+   `cd frontend` first if the prompt does not end in `frontend`):
    ```bash
    npm run record -- people
    ```
+   `people` is a scenario: a page plus the fake data behind it. To see the others, run
+   `npm run record -- --list`.
    Wait about 10 seconds. The terminal prints `Scenario: people` and a block of code. **Keep that code
    for later—every scenario prints its own custom block, so always save the one you were given.** You'll
    paste this into the test file in Step 2 of "Save it as a test". **Do not use this terminal again
@@ -146,6 +150,10 @@ This example opens a person on the People page and checks their name shows. Do i
 
 - **The Inspector is cut off or hidden:** click its title bar (the blue strip at the left of the
   Desktop tab).
+- **The Desktop tab is white or blank:** nothing is running in it yet. In a Codespace terminal, run
+  `cd frontend` and `npm run record -- people`, wait about 10 seconds, and the browser and Inspector
+  appear. If it still does not load, reload the tab, click **Connect**, and enter the password `vscode`.
+  If the tab says it cannot connect, the desktop is missing: rebuild the Codespace (see Part 1).
 - **I clicked and nothing was recorded:** the Record circle must be red. Clicks before that are not
   written down.
 - **A step fails with "not an input" or "element is not editable"** (usually a `.fill(...)` line):

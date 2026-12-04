@@ -33,7 +33,8 @@ cp .env.example .env   # adjust VITE_API_BASE_URL if needed
 | `npm run test:ui` | Same tests, in a browser UI instead of a terminal — good starting point if new to testing. |
 | `npm run test:coverage` | Runs the tests once with a coverage report. |
 | `npm run test:a11y` | Runs every Storybook story headlessly and checks it renders + passes accessibility checks (via the Storybook a11y addon). QA and usability review guidance lives in the [project wiki](../../wiki/Decisions). |
-| `npm run test:happo` | Builds Storybook and runs Happo visual regression and accessibility snapshots. Requires `HAPPO_API_KEY` and `HAPPO_API_SECRET`. |
+| `npm run test:happo` | Builds Storybook and runs Happo visual regression snapshots (what CI runs). Requires `HAPPO_API_KEY` and `HAPPO_API_SECRET`. |
+| `npm run happo:a11y` | Runs only Happo's accessibility target, by hand (not in CI). Same keys. |
 | `npm run chromatic` | Publishes a Storybook build to [Chromatic](https://www.chromatic.com/) for visual regression review. **Not an adopted/required step yet**; see the [CI/CD Pipeline ADR](../../wiki/ADR-CI-CD-Pipeline). Requires a `CHROMATIC_PROJECT_TOKEN` if you do try it. |
 
 ## Where things live

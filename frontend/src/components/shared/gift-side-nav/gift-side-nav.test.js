@@ -11,6 +11,18 @@ async function renderNav(attrs = "") {
   return nav;
 }
 
+// The theme switcher's Carbon tooltips render a tick after the nav does. Carbon's tooltips listen for
+// document clicks and read their shadow slot, so let them finish rendering before a test clicks.
+async function settleThemeSwitcher(nav) {
+  const switcher = nav.querySelector("gift-theme-switcher");
+  await switcher.updateComplete;
+  const items = [...switcher.querySelectorAll("cds-content-switcher-item")];
+  await Promise.all(items.map((item) => item.updateComplete));
+  await Promise.all(
+    items.map((item) => item.shadowRoot?.querySelector("cds-tooltip")?.updateComplete)
+  );
+}
+
 const labels = (nav) =>
   [...nav.querySelectorAll("cds-side-nav-link")].map((link) => link.textContent.trim());
 
@@ -37,13 +49,14 @@ it("keeps decorative icons out of the accessibility tree", async () => {
 
 it("navigates to the correct page when clicked", async () => {
   const nav = await renderNav();
+  await settleThemeSwitcher(nav);
 
   // Mock window.location so it doesn't try to actually redirect during the test
   const originalLocation = window.location;
   delete window.location;
   window.location = { href: "" };
 
-  const controls = [...nav.querySelectorAll("cds-side-nav-link, cds-button")];
+  const controls = [...nav.querySelectorAll("cds-side-nav-link")];
 
   const expectedRoutes = ["/dashboard", "/my-wishlist", "/people", "/all-gifts", "/full-preferences"];
   expect(controls).toHaveLength(expectedRoutes.length);
@@ -59,6 +72,14 @@ it("navigates to the correct page when clicked", async () => {
 
   // Restore original window location object
   window.location = originalLocation;
+});
+
+it("pins the theme switcher below the links", async () => {
+  const nav = await renderNav();
+  const footer = nav.querySelector(".page-sidenav-footer");
+  expect(footer.querySelector("gift-theme-switcher")).not.toBeNull();
+  const items = nav.querySelector("cds-side-nav-items");
+  expect(items.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("marks Preferences active on the Full Preferences page", async () => {
