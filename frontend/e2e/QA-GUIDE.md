@@ -206,8 +206,8 @@ These have a form or several steps. Do them after the Easy ones.
 | # | File | Record command | Click | Check |
 |---|---|---|---|---|
 | 8 | `person-profile.spec.js` | `npm run record -- people` | Click the first person. | Their name and their gifts (Noise-cancelling headphones, Hiking boots) show. |
-| 9 | `add-person.spec.js` | `npm run record -- people` | Click **Add person**, fill in a first and last name, save. | The new tile shows. |
-| 10 | `add-gift.spec.js` | `npm run record -- dashboard` | Click **Add** on Gifts to Buy, fill in the name, choose a person, submit. | The modal closes. Also add the line below. |
+| 9 | `add-person.spec.js` | `npm run record -- people` | Click **Add Person**, fill in a first and last name in the dialog, click **Save Person**. | The dialog closes and the new tile shows. |
+| 10 | `add-gift.spec.js` | `npm run record -- dashboard` | Click **Add** on Gifts to Buy, fill in the name, choose a person, submit. | The dialog closes. Also add the line below. |
 | 11 | `create-account.spec.js` | `npm run record -- create-account` | Fill in first name, last name, email, password and confirm password, then submit. | You land on the login page. |
 | 12 | `wishlist-add.spec.js` | `npm run record -- wishlist` | Add an item with a name and price, save. | The new row shows. |
 | 13 | `preferences-save.spec.js` | `npm run record -- preferences` | Change a field, click **Save Preferences**. | The success banner shows. |

@@ -131,11 +131,18 @@ Put new tests in `e2e/<feature>.spec.js`. Import `test` and `expect` from `./fix
 1. **Role or label** when the accessible name is stable: `page.getByRole("link", { name: "People" })`,
    `page.getByLabel("Email")`. Playwright sees through open shadow roots, so this works with Carbon.
 2. **`data-testid`** for everything else: repeated items (rows, cards, tiles), banners and loading or
-   empty states, the modal, icon-only buttons. `page.getByTestId("people-add-button")`.
+   empty states, modals, icon-only buttons. `page.getByTestId("people-add-button")`.
 
 The naming rules and the full list of rules live in
 [Test hooks](../docs/carbon-conventions.md#test-hooks-data-testid). Some examples:
 `login-submit-button`, `wishlist-row-12`, `dashboard-people-card`, `people-error-banner`.
+
+### Modals
+
+Every dialog has test ids for the dialog and its buttons, for example `people-add-modal`,
+`people-save-button` and `people-cancel-button`; `wishlist-editor-*`; `people-profile-delete-*`; and
+`gift-modal-*` for Add Gift. A closed dialog is removed from the page, so check it closed with
+`await expect(page.getByTestId("people-add-modal")).toHaveCount(0)`.
 
 ### Gotcha: typing into Carbon inputs
 
