@@ -35,7 +35,7 @@ The frontend signs in once, and the browser sends the JWT cookie on later reques
 
 `POST /auth/signup` with JSON `{ "firstName": "...", "surname": "...", "email": "...", "password": "..." }` creates an account and returns:
 
-- `201` with `{ "userId": <number> }`, and the same `gift_access_token` cookie as login. The frontend keeps the `userId` and goes to `/quick-preferences`. **Backend pending:** today it still returns the token in the body and sets no cookie, so a new user is sent back to the login page.
+- `201` with `{ "userId": <number> }`, and the same `gift_access_token` cookie as login. The frontend keeps the `userId` and goes to `/quick-preferences`.
 - `400` with an empty body when a field is missing or blank, or the password fails the password rules
 - `409` with an empty body when the email is already in use
 
