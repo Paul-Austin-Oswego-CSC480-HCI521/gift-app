@@ -13,9 +13,9 @@ import { test, expect, signIn, mockApi } from "./fixtures/index.js";
       await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 
-    test("Upcoming Dates page while signed out", async ({ page }) => {
+    test("All Gifts page while signed out", async ({ page }) => {
       const { calls } = await mockApi(page);
-      await page.goto("/upcoming-dates");
+      await page.goto("/all-gifts");
       await expect(page.getByTestId('login-heading')).toBeVisible();
     });
     
