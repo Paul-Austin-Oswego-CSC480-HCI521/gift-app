@@ -64,12 +64,12 @@ describe("gift-dashboard", () => {
     expect(list.map((c) => c.getAttribute("heading"))).toEqual([
       "People",
       "Gifts to Buy",
-      "Upcoming Dates",
+      "All Gifts",
     ]);
     expect(list.map((c) => c.total)).toEqual([2, 1, 1]);
   });
 
-  it("lists people, gifts to buy and upcoming dates as rows", async () => {
+  it("lists people, gifts to buy and all gifts as rows", async () => {
     const [people, gifts, dates] = cards(await renderDashboard({ user }));
     expect(rowHeadings(people)).toEqual(["Alex Rivera", "Sam Patel"]);
     expect(rowHeadings(gifts)).toEqual(["Coffee set"]);
@@ -141,5 +141,17 @@ describe("gift-dashboard", () => {
       card.dispatchEvent(new CustomEvent("add-click", { bubbles: true, composed: true }))
     );
     for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces a success message in a polite region and clears it when dismissed", async () => {
+    const dashboard = await renderDashboard({ user });
+    const region = dashboard.shadowRoot.querySelector('[data-testid="dashboard-live-region"]');
+    expect(region).toHaveAttribute("aria-live", "polite");
+    dashboard.success = "Grace Hopper was added.";
+    await dashboard.updateComplete;
+    const banner = region.querySelector('[data-testid="dashboard-success-banner"]');
+    expect(banner).toHaveAttribute("role", "group");
+    banner.dispatchEvent(new CustomEvent("cds-notification-closed", { bubbles: true, composed: true }));
+    expect(dashboard.success).toBe("");
   });
 });

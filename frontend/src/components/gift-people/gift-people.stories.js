@@ -1,15 +1,15 @@
 import { html } from "lit";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
-import { renderedForm, typeInto } from "../../../stories/helpers/shadow.js";
+import { clickButton, renderedForm, renderedModal, typeInto } from "../../../stories/helpers/shadow.js";
 import { people } from "../../mocks/people.js";
 import "./gift-people.js";
 
 export default {
   title: "Custom Components/People",
-  render: ({ people, onAddPerson }) =>
-    html`<gift-people .people=${people} @add-person=${onAddPerson}></gift-people>`,
-  args: { people, onAddPerson: fn() },
-  argTypes: { onAddPerson: { table: { disable: true } } },
+  render: ({ people, onPersonSubmit }) =>
+    html`<gift-people .people=${people} @person-submit=${onPersonSubmit}></gift-people>`,
+  args: { people, onPersonSubmit: fn() },
+  argTypes: { onPersonSubmit: { table: { disable: true } } },
 };
 
 export const Default = {};
@@ -35,27 +35,37 @@ export const Search = {
 export const AddPerson = {
   play: async ({ canvasElement, args, step }) => {
     const { host, root } = await renderedForm(canvasElement, "gift-people");
-    await step("Add Person opens the form", async () => {
-      const add = root.querySelector(".toolbar cds-button");
-      await add.updateComplete;
-      await userEvent.click(add.shadowRoot.querySelector("button"));
-      await waitFor(() => expect(root.querySelector("form")).not.toBeNull());
+    await step("Add Person opens the dialog", async () => {
+      await clickButton(root.querySelector(".toolbar cds-button"));
+      const { dialog } = await renderedModal(host);
+      await waitFor(() => expect(dialog).toBeVisible());
+    });
+    await step("Saving a name emits person-submit", async () => {
+      const { named, testid } = await renderedModal(host);
+      await typeInto(named("firstName"), "Ada");
+      await typeInto(named("lastName"), "Lovelace");
+      await clickButton(testid("people-save-button"));
+      await waitFor(() => expect(args.onPersonSubmit).toHaveBeenCalledTimes(1));
+      expect(args.onPersonSubmit.mock.calls[0][0].detail).toEqual({ firstName: "Ada", lastName: "Lovelace", email: "" });
+    });
+    await step("Cancel closes it and returns focus to Add Person", async () => {
+      host.saving = true;
       await host.updateComplete;
+      host.saving = false;
+      await host.updateComplete;
+      const { testid } = await renderedModal(host);
+      await clickButton(testid("people-cancel-button"));
+      await waitFor(() => expect(root.activeElement).toBe(root.querySelector(".toolbar cds-button")));
+      expect(host.showForm).toBe(false);
     });
-    await step("Saving without a name shows an error and emits nothing", async () => {
-      const save = root.querySelector('cds-button[type="submit"]');
-      await save.updateComplete;
-      await userEvent.click(save.shadowRoot.querySelector("button"));
-      await waitFor(() => expect(root.querySelector("cds-inline-notification")).not.toBeNull());
-      expect(args.onAddPerson).not.toHaveBeenCalled();
-    });
-    await step("Saving a name emits add-person", async () => {
-      await typeInto(root.querySelector('[name="firstName"]'), "Ada");
-      await typeInto(root.querySelector('[name="lastName"]'), "Lovelace");
-      const save = root.querySelector('cds-button[type="submit"]');
-      await userEvent.click(save.shadowRoot.querySelector("button"));
-      await waitFor(() => expect(args.onAddPerson).toHaveBeenCalledTimes(1));
-      expect(args.onAddPerson.mock.calls[0][0].detail).toEqual({ firstName: "Ada", lastName: "Lovelace" });
-    });
+  },
+};
+
+export const LoadFailed = {
+  render: () => html`<gift-people .people=${[]} .loadFailed=${true} .error=${"Could not load your people."}></gift-people>`,
+  play: async ({ canvasElement }) => {
+    const { root } = await renderedForm(canvasElement, "gift-people");
+    expect(root.querySelector('[data-testid="people-retry-button"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="people-empty-message"]')).toBeNull();
   },
 };

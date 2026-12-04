@@ -73,12 +73,15 @@ cds-table {
 /* Tile/Card (Figma "Tile (brand themed)" 12:406 and Gift Tile): Background/background surface,
    16px corners and the hard offset shadow. Hover (--cds-layer-hover) and focus (--cds-focus) already
    come from the tokens above. Carbon paints the tile from --cds-layer, so setting that (not
-   background) keeps the hover fill working. cds-clickable-tile is its own element, not a cds-tile. */
+   background) keeps the hover fill working. --tile-background and --tile-shadow-color default to the
+   page background and --cds-border-interactive; brand-theme-dark.css overrides both so dark tiles
+   are not the page colour with a neon outline. cds-clickable-tile is its own element, not a cds-tile. */
 cds-tile,
 cds-clickable-tile {
-  --cds-layer: var(--cds-background);
+  --cds-layer: var(--tile-background, var(--cds-background));
+  --cds-layer-hover: var(--tile-hover-background, var(--cds-layer-hover-01));
   border-radius: var(--tile-radius);
-  box-shadow: 6px 5px 4px 0 var(--cds-border-interactive); /* Figma: x6 y5 blur4 */
+  box-shadow: 6px 5px 4px 0 var(--tile-shadow-color, var(--cds-border-interactive)); /* Figma: x6 y5 blur4 */
 }
 
 /* Carbon paints a clickable tile's hover fill on a square inner link inside its shadow root, which
@@ -306,7 +309,16 @@ body,
      on a white page, i.e. the same value as --cds-background. Kept as its own token so a card
      stays that colour if the page background ever moves, like --side-nav-background. */
   --card-background: #FCFBF4;
+  --table-row-background: #F5F2E6; /* data table rows: the tile's cream hue (#FCFBF4), one step further from the white page, so the rows stand off the tile instead of matching it. Same logic as dark, where each step is lighter (see brand-theme-dark.css) */
+  --card-hover-background: #EDE9D9; /* table row hover: same hue, one step further again. Was the sage #E0F0E8, warmed to match */
   --card-heading: #1C544A; /* 8.38:1 on --card-background; the brand green, same as --cds-button-primary */
+
+  /* Tile (see the cds-tile rule above). Defined here, not just defaulted in var() fallbacks, so a light
+     theme nested inside a dark one (Storybook's themed wrapper inside a dark <body>) resets them
+     instead of inheriting the dark values. */
+  --tile-background: var(--cds-background);
+  --tile-hover-background: var(--cds-layer-hover-01);
+  --tile-shadow-color: var(--cds-border-interactive);
 
   /* Text */
   --cds-text-primary: #0A0A0A;
@@ -315,6 +327,7 @@ body,
   --cds-text-placeholder: #B1A29F; /* was Carbon default rgba(22,22,22,0.4) - from finalized login design (Figma node 1287:1374), a solid warm neutral instead of a black/alpha mix so placeholder text reads the same over --cds-field-01/02 regardless of what's beneath it */
   --cds-text-error: #da1e28;
   --cds-text-inverse: #ffffff;
+  --cds-text-on-color: #ffffff; /* text and icons on --cds-button-primary, e.g. the dashboard card pictograms. Nothing else defines it with no Carbon theme class on <body>, so they inherit black */
 
   /* Icons */
   --cds-icon-primary: #161616;

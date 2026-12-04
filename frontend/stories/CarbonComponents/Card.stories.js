@@ -5,7 +5,7 @@ import { html } from "lit";
 import "../../src/styles/brand-theme.css";
 import "../../src/styles/carbon-page-layout.css";
 
-// Dashboard content card (Dashboard frame 1476:6134, e.g. "Upcoming Dates"): --cds-background
+// Dashboard content card (Dashboard frame 1476:6134, e.g. "All Gifts"): --cds-background
 // surface with --radius-large corners, a 20px green heading, a 1px rule, a checklist and a
 // "View All →" link. Built from cds-tile; the radius and heading treatment live in
 // brand-theme.css, the markup here is only content.
@@ -30,7 +30,7 @@ export default {
   render: (_args, { globals }) => html`
     <div style="padding: 1.5rem; background: ${globals.theme === "dark" ? "var(--cds-background)" : "#fff"};">
       ${card({
-      heading: "Upcoming Dates",
+      heading: "All Gifts",
       items: [["Checkbox label", true], ["Checkbox label", true], ["Checkbox label", false], ["Checkbox label", false], ["Checkbox label", false], ["Checkbox label", false]],
       })}
     </div>

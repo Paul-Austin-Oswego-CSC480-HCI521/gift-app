@@ -9,49 +9,33 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Optional;
-import org.eclipse.microprofile.jwt.JsonWebToken;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 public class UserResourceTest {
 
     private UserRepository userRepository;
-    private JsonWebToken token;
     private UserResource resource;
 
     @BeforeEach
     public void setUp() throws Exception {
         userRepository = mock(UserRepository.class);
-        token = mock(JsonWebToken.class);
         resource = new UserResource();
 
         Field userRepoField = UserResource.class.getDeclaredField("userRepository");
         userRepoField.setAccessible(true);
         userRepoField.set(resource, userRepository);
 
-        Field tokenField = UserResource.class.getDeclaredField("token");
-        tokenField.setAccessible(true);
-        tokenField.set(resource, token);
-
-        when(token.getSubject()).thenReturn("test-user");
     }
 
-    //GET all users tests
-    //GET all users, 200 success
+    //No endpoint lists every account: GET /user was removed because any signed-in user could call it
     @Test
-    public void getUsers_200() {
-        User user1 = new User();
-        User user2 = new User();
-
-        List<User> users = List.of(user1, user2);
-        when(userRepository.findAll()).thenReturn(users.stream());
-        Response response = resource.getUsers();
-        assertEquals(200, response.getStatus());
-        List<User> result = (List<User>) response.getEntity();
-        assertEquals(2, result.size());
-        assertEquals(user1, result.get(0));
-        assertEquals(user2, result.get(1));
-        verify(userRepository).findAll();
+    public void noEndpointListsAllUsers() {
+        for (java.lang.reflect.Method method : UserResource.class.getDeclaredMethods()) {
+            if (method.isAnnotationPresent(jakarta.ws.rs.GET.class)) {
+                assertNotNull(method.getAnnotation(jakarta.ws.rs.Path.class), method.getName() + " answers GET /user");
+            }
+        }
     }
 
     //GET single user tests
@@ -119,6 +103,34 @@ public class UserResourceTest {
         assertEquals(404, response.getStatus());
         verify(userRepository).findById(1);
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    //UPDATE keeps the password hash and the user's lists, and changes only the fields sent
+    @Test
+    public void updateUser_keepsPasswordAndLists() {
+        User existing = new User();
+        existing.setFirstName("Ada");
+        existing.setEmail("ada@example.com");
+        existing.setPasswordHash("stored-hash");
+        existing.setPeople(new java.util.ArrayList<>(List.of(new edu.oswego.csc480.entities.Person())));
+        existing.setWishlist(new java.util.ArrayList<>(List.of(new edu.oswego.csc480.entities.UserWishedItem())));
+        existing.setAttributes(new java.util.ArrayList<>(List.of(new edu.oswego.csc480.entities.UserAttribute())));
+
+        User change = new User();
+        change.setFirstName("Augusta");
+
+        when(userRepository.findById(1)).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+
+        User saved = (User) resource.updateUser(1, change).getEntity();
+
+        assertSame(existing, saved);
+        assertEquals("Augusta", saved.getFirstName());
+        assertEquals("ada@example.com", saved.getEmail());
+        assertEquals("stored-hash", saved.getPasswordHash());
+        assertEquals(1, saved.getPeople().size());
+        assertEquals(1, saved.getWishlist().size());
+        assertEquals(1, saved.getAttributes().size());
     }
 
     //DELETE user tests

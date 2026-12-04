@@ -1,5 +1,5 @@
 import { apiFetch } from "../api/client.js";
-import { setAccessToken, setUserId } from "../auth/token-store.js";
+import { setUserId } from "../auth/token-store.js";
 
 const POST_LOGIN_URL = "/dashboard";
 
@@ -19,7 +19,6 @@ form.addEventListener("login-submit", async (event) => {
       body: JSON.stringify({ email, password }),
     });
 
-    setAccessToken(data.token);
     setUserId(data.userId);
     window.location.assign(POST_LOGIN_URL);
   } catch (error) {

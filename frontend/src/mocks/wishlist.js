@@ -15,6 +15,6 @@ export const wishlistItems = names.map((giftName, index) => ({
   giftName,
   value: "25.00",
   priority: index % 2 ? "Low" : "High",
-  status: index % 3 ? "Wanted" : "Received",
+  status: { stage: index % 3 ? "updated" : "purchased" },
   added: "2026-10-27",
 }));

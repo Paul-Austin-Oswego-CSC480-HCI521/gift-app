@@ -1,14 +1,29 @@
 
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, nothing } from "lit";
+import "@carbon/web-components/es/components/button/index.js";
 import "@carbon/web-components/es/components/link/index.js";
+import "@carbon/web-components/es/components/notification/index.js";
 import "../gift-wishlist-table/gift-wishlist-table.js";
+import "../shared/gift-modal/gift-modal.js";
 import { pageContentStyles } from "../../styles/page-content.js";
+import { notificationTheme } from "../../styles/notification-theme.js";
+import { toStatusLabel } from "../../api/gift-status.js";
+
+const deleteTestIds = {
+  dialog: "people-profile-delete-modal",
+  form: "people-profile-delete-form",
+  submit: "people-profile-delete-confirm-button",
+  cancel: "people-profile-delete-cancel-button",
+  close: "people-profile-delete-close-button",
+};
 
 const normalize = (value) =>
   String(value ?? "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 
+// Favorite color swatches: the text is split on "," ";" or "|", and each part gets a circle if it
+// is a name listed here or a 3 or 6 digit hex code. See docs/person-preferences.md.
 const COLOR_NAMES = {
   red: "#e53935",
   orange: "#fb8c00",
@@ -52,6 +67,15 @@ function displayValue(value) {
   return String(value).trim() || "Not provided";
 }
 
+const SIZE_FIELDS = [
+  ["Shirt", "shirtSize"],
+  ["Pants", "pantSize"],
+  ["Shoe", "shoeSize"],
+  ["Jacket", "jacketSize"],
+  ["Dress", "dressSize"],
+  ["Ring", "ringSize"],
+];
+
 function colorTokens(value) {
   if (value == null) return [];
 
@@ -88,10 +112,17 @@ export class GiftingPeopleProfile extends LitElement {
     person: { attribute: false },
     loading: { type: Boolean },
     error: { type: String },
+    saving: { type: Boolean },
+    saveError: { type: String },
+    saveSuccess: { type: String },
+    deleting: { type: Boolean },
+    deleteError: { type: String },
+    _confirmingDelete: { state: true },
   };
 
   static styles = [
     pageContentStyles,
+    notificationTheme,
     css`
       :host {
         display: block;
@@ -111,12 +142,18 @@ export class GiftingPeopleProfile extends LitElement {
         margin-bottom: 0.25rem;
       }
 
+      /* The breadcrumb, title and relationship are one sticky header (.page-header). Its own
+         margins give the spacing, so drop the shared flex gap. */
+      .page-header {
+        gap: 0;
+      }
+
       .relationship {
-        margin: 0 0 1.5rem;
+        margin: 0;
       }
 
       .preferences {
-        background: #e8f4ed;
+        background: var(--cds-layer-01);
         border-radius: 10px;
         padding: 1.25rem;
         margin-bottom: 1.5rem;
@@ -180,6 +217,10 @@ export class GiftingPeopleProfile extends LitElement {
         margin: 0 0 1rem;
       }
 
+      .danger-zone {
+        margin-block-start: var(--cds-spacing-06, 1.5rem);
+      }
+
       .note {
         font-size: 0.8rem;
         color: var(--cds-text-secondary);
@@ -192,6 +233,59 @@ export class GiftingPeopleProfile extends LitElement {
     this.person = null;
     this.loading = true;
     this.error = "";
+    this.saving = false;
+    this.saveError = "";
+    this.saveSuccess = "";
+    this.deleting = false;
+    this.deleteError = "";
+    this._confirmingDelete = false;
+  }
+
+  openDeleteDialog() {
+    this.deleteError = "";
+    this._confirmingDelete = true;
+  }
+
+  async closeDeleteDialog() {
+    if (this.deleting) return;
+    this._confirmingDelete = false;
+    await this.updateComplete;
+    this.renderRoot.querySelector(".danger-zone cds-button")?.focus();
+  }
+
+  _confirmDelete() {
+    if (this.deleting) return;
+    this.dispatchEvent(new CustomEvent("person-delete", { bubbles: true, composed: true }));
+  }
+
+  _renderDeleteDialog() {
+    if (!this._confirmingDelete) return nothing;
+    const fields = html`
+      <p>This also deletes every gift on their list. It cannot be undone.</p>
+      <div aria-live="polite">
+        ${this.deleteError ? html`<cds-inline-notification open role="group" hide-close-button
+          data-testid="people-profile-delete-error" kind="error" title="Not deleted"
+          subtitle=${this.deleteError}></cds-inline-notification>` : nothing}
+      </div>
+    `;
+    return html`
+      <gift-modal open danger heading=${`Delete ${this.personName}?`} submit-label="Delete person"
+        saving-label="Deleting…" cancel-label="Cancel"
+        .saving=${this.deleting} .testIds=${deleteTestIds} .fields=${fields}
+        @item-submit=${(event) => { event.detail.complete(); this._confirmDelete(); }}
+        @modal-closed=${() => this.closeDeleteDialog()}></gift-modal>
+    `;
+  }
+
+  // The table lives in this shadow root, so the page script cannot reach it through the
+  // wishlist-save event target (retargeted to this host). Delegate instead.
+  // `saving` reaches the table through this component's render, and the table ignores
+  // closeEditor() while it is still saving, so wait for both updates before closing.
+  async closeEditor() {
+    await this.updateComplete;
+    const table = this.renderRoot.querySelector("gift-wishlist-table");
+    await table?.updateComplete;
+    table?.closeEditor();
   }
 
   get personName() {
@@ -256,6 +350,17 @@ preference(...keys) {
   return displayValue(this.preferenceValue(...keys));
 }
 
+  sizes() {
+    const parts = SIZE_FIELDS.map(([label, key]) => {
+      const value = this.preference(key);
+      return value === "Not provided" ? null : `${label}: ${value}`;
+    }).filter(Boolean);
+
+    return parts.length
+      ? parts.join(", ")
+      : this.preference("sizes", "size", "clothingSize");
+  }
+
   renderColors() {
   const raw = this.preferenceValue(
     "favoriteColors",
@@ -302,7 +407,8 @@ preference(...keys) {
       `;
     }
 
-    if (this.error) {
+    // With no person there is nothing else to show. A failed refresh keeps what is already loaded.
+    if (this.error && !this.person) {
       return html`
         <p role="alert" data-testid="people-profile-error-message">
           ${this.error}
@@ -317,34 +423,17 @@ preference(...keys) {
 
     
     const items = gifts.map((gift) => {
-      const rawStatus = gift.status;
-
-      const stage =
-        typeof rawStatus === "string"
-          ? rawStatus
-          : rawStatus?.stage ??
-            rawStatus?.name ??
-            rawStatus?.label ??
-            rawStatus?.status;
-
-      const status =
-        ["purchased", "gifted", "received"].includes(
-          String(stage ?? "").toLowerCase()
-        )
-          ? "Received"
-          : "Wanted";
-
       return {
         ...gift,
         giftName: gift.giftName ?? gift.name ?? "",
         value: gift.value ?? gift.price ?? 0,
-        status:
-          typeof status === "string" ? status : "Wanted",
+        status: toStatusLabel(gift.status),
       };
     });
 
 
     return html`
+      <header class="page-header">
       <div
         class="breadcrumb"
         data-testid="people-profile-breadcrumb"
@@ -361,6 +450,7 @@ preference(...keys) {
         Relationship:
         ${this.preference("relationship")}
       </p>
+      </header>
 
       <section
         class="preferences"
@@ -380,11 +470,7 @@ preference(...keys) {
           <div class="card" data-testid="people-profile-sizes-card">
             <h3>Sizes</h3>
             <p>
-              ${this.preference(
-                "sizes",
-                "size",
-                "clothingSize"
-              )}
+              ${this.sizes()}
             </p>
           </div>
 
@@ -413,12 +499,45 @@ preference(...keys) {
 
       
       <section class="wishlist" data-testid="people-profile-wishlist" aria-label="Person gift list">
+        <div class="live-region" aria-live="polite" data-testid="people-profile-live-region">
+          ${this.error
+            ? html`<cds-inline-notification
+                open
+                role="group"
+                data-testid="people-profile-refresh-error" aria-label="Close notification"
+                kind="error"
+                title="Could not refresh"
+                subtitle=${this.error}
+                @cds-notification-closed=${() => { this.error = ""; }}
+              ></cds-inline-notification>`
+            : nothing}
+          ${this.saveSuccess
+            ? html`<cds-inline-notification
+                open
+                role="group"
+                data-testid="people-profile-save-success" aria-label="Close notification"
+                kind="success"
+                title="Gift added"
+                subtitle=${this.saveSuccess}
+                @cds-notification-closed=${() => { this.saveSuccess = ""; }}
+              ></cds-inline-notification>`
+            : nothing}
+        </div>
         <gift-wishlist-table
+          ?saving=${this.saving}
+          .saveError=${this.saveError}
           .items=${items}
           .listTitle=${`${this.personName}'s list`}
           .addButtonLabel=${"Add to Gift"}
+          priority-preview
         ></gift-wishlist-table>
       </section>
+
+      <div class="danger-zone">
+        <cds-button data-testid="people-profile-delete-button" kind="danger-tertiary"
+          @click=${this.openDeleteDialog}>Delete person</cds-button>
+      </div>
+      ${this._renderDeleteDialog()}
     `;
   }
 }

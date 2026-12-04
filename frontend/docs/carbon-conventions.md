@@ -36,9 +36,11 @@ The project's brand re-theme lives in `src/styles/brand-theme.css` (light) and `
 <body data-carbon-theme="brand">
 ```
 
-For the dark variant, use `class="cds--g100" data-carbon-theme="brand-dark"` on `<body>` or a wrapping element. When adding a new page, copy the `<body>` tag from `pages/index.html`. Storybook stories apply the same attribute on their wrapper (see `.storybook/preview.js`).
+For the dark variant, use `class="cds--g100" data-carbon-theme="brand-dark"` on `<body>` (both are required). You normally don't write this by hand: users choose with the sun (Light), moon (Dark) and auto (Auto: use your system settings) icon switcher at the bottom of the side nav (`gift-theme-switcher`), and the app sets the two body settings for them. **Light** is the default, even on a dark OS, so the look never changes until the user chooses. **Auto** follows the OS and updates live. Any explicit choice (Light, Dark or Auto) is remembered in `localStorage` under `theme`. The switcher is Carbon's icon-only `cds-content-switcher-item`: each item has a Carbon tooltip on hover and keyboard focus, and visually hidden text gives it its accessible name. Escape dismisses a tooltip and the pointer can move onto it (WCAG 1.4.13); `e2e/theme.spec.js` covers both. The logic lives in `src/theme/theme.js`, it is started by `src/app/boot.js`, and a small inline script in `pages/_partials/head.html` applies dark before first paint so there is no light flash. When adding a new page, copy the `<body>` tag from `pages/index.html` and leave the theme to those. Storybook stories apply the same attributes on their wrapper (see `.storybook/preview.js`).
 
-We're using the `white` theme as the default; `data-carbon-theme="brand"` on `<body>` is all a page needs, with no extra `cds--*` theme class. Carbon also ships `g10`, `g90`, `g100` (see [Carbon's theming docs](https://carbondesignsystem.com/elements/color/overview/#theme)) if we ever need a dark theme — that's a design decision, loop in Shauna before changing it project-wide.
+The `white` theme is the default markup; `data-carbon-theme="brand"` on `<body>` is all a page needs, with no extra `cds--*` theme class. Changing the dark palette itself (`brand-theme-dark.css`) is a design decision, so loop in Shauna first.
+
+**Checking dark.** `npm run test:storybook:dark` runs every story in the dark theme and fails on `color-contrast` violations, and `npm run test:e2e` runs the same axe rule on every page in both themes, with components composed on the real page background (`e2e/theme.spec.js`) (the normal `test:storybook` run does not fail on accessibility findings, so this is what protects dark contrast). Never hardcode a color in a component: a hex that works on a light surface is the usual cause of a dark failure, so use a token such as `var(--cds-layer-01)`. For a disabled control, exempt only that story as described in `AGENTS.md` ("Accessibility test exceptions"). Happo only captures the default light theme.
 
 ## Carbon first
 
@@ -51,6 +53,23 @@ something Carbon lacks. Custom elements must start with `// carbon-exempt: <reas
 component imports neither a Carbon component nor another `gift-*` component, or uses a raw `<button>`, `<input>`, `<select>`,
 `<textarea>`, `<dialog>`, `<table>`, `<nav>` or `<a>`. The full guide, including the Carbon
 component lookup table used by AI tools, is [`../AGENTS.md`](../AGENTS.md).
+
+## Announcing status messages
+
+Screen readers often miss a notification that is inserted into the page together with its text. So
+keep a live region in the template at all times and add the notification inside it:
+
+```js
+html`<div class="live-region" aria-live="polite">
+  ${this.error ? html`<cds-inline-notification open role="group" kind="error" ...></cds-inline-notification>` : nothing}
+</div>`
+```
+
+- `role="group"` replaces Carbon's default `role="status"`, which would nest a second live region.
+- `.live-region` is styled in `src/styles/page-content.js` to take no space while empty. Do not hide
+  it with `display: none`, which stops it being announced.
+- Leave messages until the user dismisses them, and if the dismissed or closed control had focus, move
+  focus somewhere sensible.
 
 ## JavaScript, not TypeScript (for now)
 
@@ -106,7 +125,55 @@ Carbon. Logic that doesn't need a browser (parsing, validation rules, formatting
   (see [frontend-testing.md](frontend-testing.md#accessibility-test-exceptions-disabled-states)).
 
 Worked examples: `gift-login-form.stories.js` (validation, events, loading),
-`gift-modal.stories.js` (close, Escape, fields), `gift-dashboard.stories.js` (events, disabled while loading).
+`gift-modal.stories.js` (close, Escape, Cancel, saving), `gift-add-gift-modal.stories.js` (fields and
+submit inside a modal), `gift-dashboard.stories.js` (events, disabled while loading).
+
+## Modals
+
+Every dialog in the app is built on `gift-modal`
+([source](../src/components/shared/gift-modal/gift-modal.js)). Do not put a `cds-modal` in a feature
+component: the shell already handles the heading, close button, form, Enter to submit, the saving
+lock and the Cancel button. (`stories/CarbonComponents/Modal.stories.js` stays plain `cds-modal`,
+to review Carbon against our theme.)
+
+| Use | For |
+| --- | --- |
+| `heading`, `submit-label`, `saving-label` | Title and button text |
+| `.fields` | A Lit template with the dialog's content |
+| `.saving` | Your save is in flight: buttons, X, Escape and outside clicks are all held |
+| `cancel-label` | Adds a Cancel button |
+| `danger` | Destructive confirmation: danger button, focus starts on Cancel (give it a `cancel-label`) |
+| `hide-icon` | Drops the "add" icon, for example on "Save item" |
+| `.testIds` | `{ dialog, form, submit, cancel, close }`: your own `data-testid` names (defaults `gift-modal-*`) |
+| `item-submit` event | `detail.form` and `detail.complete()` |
+| `modal-closed` event | The user closed it (X, Escape, outside click or Cancel) |
+
+```js
+html`<gift-modal open heading="Add item" submit-label="Save item" cancel-label="Cancel"
+  .saving=${this.saving}
+  .fields=${html`<cds-text-input name="item" label="Item" data-modal-primary-focus></cds-text-input>`}
+  @item-submit=${(event) => { event.detail.complete(); this._save(event.detail.form); }}
+  @modal-closed=${() => this._close()}></gift-modal>`;
+```
+
+Things that catch people out, because `fields` render inside the shell's shadow root:
+
+- Your `static styles` do not reach them. Plain `<p>`, `.note` (helper text) and notifications are
+  already styled by the shell.
+- Listeners must be arrow functions. Lit binds a method reference (`@input=${this._onInput}`) to the
+  shell, not to your component.
+- `this.renderRoot.querySelector` cannot find an input. Use `event.detail.form`, or
+  `this.renderRoot.querySelector("gift-modal").shadowRoot`.
+- `form.checkValidity()` does not validate Carbon controls; validate in your submit handler.
+
+Call `detail.complete()` and then guard with your own `saving` flag. Render the modal only while it is
+open (`this._open ? html\`<gift-modal open ...>\` : nothing`) so each opening starts blank, and
+return focus to the control that opened it when it closes.
+
+A dialog used by more than one page gets its own component around the shell, which validates and
+emits a domain event while the page script saves: see `gift-add-person-modal` (People and Dashboard)
+and `gift-add-gift-modal` (Dashboard). Tests reach into dialogs with `test/modal.js` (unit) and
+`renderedModal` in `stories/helpers/shadow.js` (stories); Playwright finds the test ids directly.
 
 ## Test hooks (`data-testid`)
 

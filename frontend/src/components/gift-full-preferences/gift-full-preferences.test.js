@@ -20,3 +20,11 @@ it("renders nine shared tiles and prevents saves before load or during save", as
   el._change("Likes", "Books"); el._save();
   expect(save.mock.calls[0][0].detail.Likes).toBe("Books");
 });
+it("puts the link, title and top Save button in one sticky page header, title and button on one row", async () => {
+  const el = document.createElement("gift-full-preferences"); document.body.append(el); await el.updateComplete;
+  const header = el.shadowRoot.querySelector("header.page-header");
+  expect(header.querySelector('[data-testid="full-preferences-wishlist-link"]')).not.toBeNull();
+  const row = header.querySelector(".title-row");
+  expect(row.querySelector("h1")).not.toBeNull();
+  expect(row.querySelector('[data-testid="full-preferences-save-top-button"]')).not.toBeNull();
+});

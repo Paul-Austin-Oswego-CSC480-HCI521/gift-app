@@ -11,10 +11,10 @@ import "../../src/components/shared/gift-side-nav/gift-side-nav.js";
 import "../../src/components/gift-login-form/gift-login-form.js";
 import "../../src/components/gift-dashboard/gift-dashboard.js";
 import "../../src/components/gift-people/gift-people.js";
-import "../../src/components/gift-upcoming-dates/gift-upcoming-dates.js";
+import "../../src/components/gift-all-gifts/gift-all-gifts.js";
 import "../../src/components/gift-quick-preferences/gift-quick-preferences.js";
 import { people } from "../../src/mocks/people.js";
-import { upcomingDates } from "../../src/mocks/upcoming-dates.js";
+import { allGifts } from "../../src/mocks/all-gifts.js";
 import { wishlistItems } from "../../src/mocks/wishlist.js";
 import "../../src/components/gift-my-wishlist/gift-my-wishlist.js";
 import "../../src/styles/brand-theme.css";
@@ -34,10 +34,13 @@ const pageColumn = "display: flex; flex-direction: column; min-height: 100vh; fl
 
 // cds-header and cds-side-nav are position:fixed, which would pin them to the Storybook
 // window instead of the story. A transformed ancestor becomes their containing block, so the
-// negative margin cancels the decorator's padding and the layout fills the frame.
+// outer frame (viewport height, transformed, clipped) holds them. The page scrolls inside an
+// inner element that is NOT their containing block, so on a long page the header and side nav
+// (and the sticky page header) stay in view, as they do in the real app. The negative margin
+// cancels the decorator's padding so the layout fills the frame.
 const frame = (content) => html`
-  <div style="margin: -1rem; min-height: 100vh; display: flex; flex-direction: column; transform: translateZ(0);">
-    ${content}
+  <div style="margin: -1rem; height: 100vh; overflow: hidden; transform: translateZ(0);">
+    <div style="height: 100%; overflow-y: auto;">${content}</div>
   </div>
 `;
 
@@ -126,17 +129,17 @@ export const Dashboard = {
     `),
 };
 
-// upcoming-dates.html: the Authenticated template with <gift-upcoming-dates> as the page content.
-export const UpcomingDates = {
+// all-gifts.html: the Authenticated template with <gift-all-gifts> as the page content.
+export const AllGifts = {
   render: () =>
     frame(html`
       <div style="${pageColumn}">
         <gift-nav-header product-name="Gift App">
           <cds-header-nav menu-bar-label="Gift App navigation"></cds-header-nav>
         </gift-nav-header>
-        <gift-side-nav active="dates"></gift-side-nav>
-        <main class="page-main" aria-label="Upcoming dates">
-          <gift-upcoming-dates .dates=${upcomingDates}></gift-upcoming-dates>
+        <gift-side-nav active="gifts"></gift-side-nav>
+        <main class="page-main" aria-label="All gifts">
+          <gift-all-gifts .dates=${allGifts}></gift-all-gifts>
         </main>
       </div>
     `),
@@ -191,7 +194,7 @@ export const QuickPreferences = {
 };
 
 export const FullPreferences = {
-  render: () => frame(html`<div style="${pageColumn}"><gift-nav-header product-name="Gift App"></gift-nav-header><gift-side-nav active="wishlist"></gift-side-nav><main class="page-main" aria-label="Gift preferences"><gift-full-preferences .values=${preferences}></gift-full-preferences></main></div>`),
+  render: () => frame(html`<div style="${pageColumn}"><gift-nav-header product-name="Gift App"></gift-nav-header><gift-side-nav active="preferences"></gift-side-nav><main class="page-main" aria-label="Gift preferences"><gift-full-preferences .values=${preferences}></gift-full-preferences></main></div>`),
 };
 
 // Person Profile page

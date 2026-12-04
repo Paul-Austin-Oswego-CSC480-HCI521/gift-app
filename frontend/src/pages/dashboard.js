@@ -1,19 +1,23 @@
 import "../app/boot-authed.js";
 import { apiFetch } from "../api/client.js";
 import "../components/gift-dashboard/gift-dashboard.js";
-import "../components/shared/gift-modal/gift-modal.js";
-import { getAccessToken, getUserId, clearAccessToken } from "../auth/token-store.js";
+import "../components/gift-add-gift-modal/gift-add-gift-modal.js";
+import "../components/shared/gift-add-person-modal/gift-add-person-modal.js";
+import { createPerson } from "../api/people.js";
+import { postOnce } from "../api/idempotency.js";
+import { getUserId, clearAccessToken } from "../auth/token-store.js";
 import { routes } from "../config/routes.js";
 
 const dashboard = document.querySelector("gift-dashboard");
 const addGiftModal = document.getElementById("add-gift-modal");
+const addPersonModal = document.getElementById("add-person-modal");
 
 async function loadData() {
   dashboard.loading = true;
   dashboard.error = "";
 
   try {
-    const userData = await apiFetch(`/user/${getUserId()}`, { token: getAccessToken() });
+    const userData = await apiFetch(`/user/${encodeURIComponent(getUserId())}`);
     dashboard.user = userData;
 
     addGiftModal.people = userData.people ?? [];
@@ -30,18 +34,116 @@ async function loadData() {
   }
 }
 
-dashboard.addEventListener("add-gift", () => {
-  addGiftModal.open = true;
-});
-dashboard.addEventListener("add-person", () => {
-  window.location.assign(routes.people.path);
-});
+// Saves a gift's purchased state through the existing status endpoint, then reloads so the list
+// shows what the server stored. The checkbox stays checked and disabled while the PUT is pending
+// and reverts if it fails; nothing is reported as saved until the server says so.
+async function toggleGift(event) {
+  const { gift, checked } = event.detail;
+  const id = gift?.id;
+
+  if (id == null) {
+    dashboard.toggleError = "This gift has no id, so its status could not be saved.";
+    return;
+  }
+  if (dashboard.pendingGiftIds.includes(id)) return;
+
+  dashboard.toggleError = "";
+  dashboard.pendingGiftIds = [...dashboard.pendingGiftIds, id];
+
+  try {
+    await apiFetch(
+      `/user/${encodeURIComponent(getUserId())}/gift/${encodeURIComponent(id)}/status`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stage: checked ? "purchased" : "updated" }),
+      }
+    );
+    await loadData();
+  } catch (error) {
+    if (error.status === 401) {
+      clearAccessToken();
+      window.location.replace("/");
+      return;
+    }
+    dashboard.toggleError = `Could not update "${gift.name}": ${error.message}`;
+  } finally {
+    dashboard.pendingGiftIds = dashboard.pendingGiftIds.filter((pending) => pending !== id);
+  }
+}
+
+// Saves from one of the Add dialogs. On failure the dialog stays open with the reason, so the user
+// can retry; on success it closes, the dashboard reloads and focus returns to the button that
+// opened it. Resolves true when saved.
+const savingModals = new Set();
+
+async function saveFromModal(modal, card, save, failure) {
+  // The dialog sets saving before dispatching; this guards against a second event in flight.
+  if (savingModals.has(modal)) return false;
+  savingModals.add(modal);
+  modal.saving = true;
+  modal.error = "";
+
+  try {
+    await save();
+  } catch (error) {
+    if (error.status === 401) {
+      clearAccessToken();
+      window.location.replace("/");
+      return false;
+    }
+    modal.error = `${failure}: ${error.message}`;
+    return false;
+  } finally {
+    savingModals.delete(modal);
+    modal.saving = false;
+  }
+
+  modal.open = false;
+  await loadData();
+  dashboard.focusAddButton(card);
+  return true;
+}
+
+async function addGift(event) {
+  const { personId, gift } = event.detail;
+  await saveFromModal(
+    addGiftModal,
+    "gifts",
+    () => postOnce(`/user/${encodeURIComponent(getUserId())}/gift/person/${encodeURIComponent(personId)}`, gift),
+    "Could not add gift"
+  );
+}
+
+async function addPerson(event) {
+  const { firstName, lastName } = event.detail;
+  dashboard.success = "";
+  const saved = await saveFromModal(
+    addPersonModal,
+    "people",
+    () => createPerson(event.detail),
+    `Could not add ${firstName} ${lastName}`
+  );
+  if (saved) dashboard.success = `${firstName} ${lastName} was added.`;
+}
+
+function openModal(modal) {
+  modal.error = "";
+  modal.open = true;
+}
+
+dashboard.addEventListener("gift-toggle", toggleGift);
+dashboard.addEventListener("add-gift", () => openModal(addGiftModal));
+dashboard.addEventListener("add-person", () => openModal(addPersonModal));
 dashboard.addEventListener("add-date", () => {
-  window.location.assign(routes.dates.path);
+  window.location.assign(routes.gifts.path);
 });
 dashboard.addEventListener("dashboard-reload", loadData);
-addGiftModal.addEventListener("gift-added", loadData);
+addGiftModal.addEventListener("gift-submit", addGift);
+addGiftModal.addEventListener("modal-closed", () => dashboard.focusAddButton("gifts"));
+addPersonModal.addEventListener("person-submit", addPerson);
+addPersonModal.addEventListener("modal-closed", () => dashboard.focusAddButton("people"));
 
-if (getAccessToken() && getUserId()) {
+if (getUserId()) {
   loadData();
 }

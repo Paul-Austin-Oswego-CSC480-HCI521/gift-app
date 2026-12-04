@@ -164,12 +164,29 @@ point, not logic) and `*.stories.js` files (Storybook fixtures, not app logic) â
 own sake; prioritize tests for real success/error/empty/interaction behavior over hitting a
 percentage.
 
+## End-to-end tests
+
+Browser-level end-to-end tests live in [`e2e/`](../e2e/README.md) and run with `npm run test:e2e`.
+They use `@playwright/test` with the API mocked, so no backend or database is needed. Components expose
+stable selectors through `data-testid` hooks; see
+[Test hooks](carbon-conventions.md#test-hooks-data-testid). Unit tests, Storybook story tests and e2e
+tests are separate layers: the Vitest `storybook` project above only checks that stories render.
+
+## Visual regression (Happo)
+
+Happo screenshots the Storybook stories in the light theme on pull requests to `develop` and `main`,
+and on pushes to those branches, which keeps the baseline current. Screenshots are metered, so a run only
+captures the stories its changes can reach and reuses the rest from the baseline:
+`scripts/happo-changed-stories.mjs` follows each story's imports and lists the affected story files.
+To preview what a branch would capture, run `node scripts/happo-changed-stories.mjs origin/develop`.
+A change to `.storybook/`, anything `preview.js` loads (the shared theme CSS), `package.json` or
+`happo.config.mjs` captures everything. CSS scoped only to the dark theme is ignored. Draft PRs are
+skipped. If the baseline ever looks stale, run the Happo workflow by hand from the Actions tab for a full
+capture. Keep stories cheap: each exported story is one screenshot per Happo target.
+
 ## Scope: what this does *not* cover
 
-Per the class's team split, Full Stack owns unit/function testing (this doc); QA owns end-to-end
-system workflows, smoke testing, and regression testing (see the wiki's
-[Team-QA](../../../wiki/Team-QA)). The `storybook` project's use of Playwright is scoped narrowly to
-running our own stories in a browser (a frontend-owned, component-level concern) â€” it is not a
-general license to add Playwright-based end-to-end app testing, load testing, or visual regression
-tooling here; those stay with QA's own tooling and whichever visual regression tool the team
-adopts, respectively (see the wiki's [Frontend CI Proposal](../../../wiki/Frontend-CI-Proposal)).
+Full Stack owns unit/function testing (this doc); QA owns the end-to-end system workflows, smoke
+testing, and regression testing (see the wiki's [Team-QA](../../../wiki/Team-QA)) and writes the specs
+in `e2e/`. Load testing and visual regression tooling stay with whichever tool the team adopts
+(see the wiki's [Frontend CI Proposal](../../../wiki/Frontend-CI-Proposal)).

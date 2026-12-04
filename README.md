@@ -1,168 +1,360 @@
-For the Oswego Students of CSC480/HCI521 Fall 2026 (Software Design). See the [wiki](../../wiki) for course context, team rosters/workflow, branching & PR conventions, and in-progress architecture decisions.
+# **gift-app** 
 
-## Documentation
+**🌐 Live at: [gift-app-project.netlify.app](https://gift-app-project.netlify.app/)**
 
-- [Frontend documentation guide](frontend/docs/README.md) — what belongs in the repository versus the wiki, plus current documentation gaps.
-- [Project wiki](../../wiki) — shared decisions, team process, onboarding, and policy.
+**Gift App** is a web-based gift-giving and tracking tool built for the **Software Design course (CSC480 / HCI 521\)** at the **State University of New York (SUNY) at Oswego**, Fall 2026\. It replaces the scattered mix of phone notes, browser bookmarks, and email receipts people use to remember gift ideas, sizes, preferences, and what has already been given.
 
+## **Table of Contents**
 
+* [gift-app](#gift-app)   
+  * [Table of Contents](#table-of-contents)   
+  * [What is Gift App?](#what-is-gift-app)   
+  * [Who is it for?](#who-is-it-for)   
+  * [How to Access?](#how-to-access)   
+  * [Getting Started](#getting-started)   
+    * [Step 1 — Create an Account](#step-1--create-an-account)   
+    * [Step 2 — Log In](#step-2--log-in)   
+  * [For Gift Givers](#for-gift-givers)   
+    * [Your Dashboard](#your-dashboard)   
+    * [Managing People](#managing-people)   
+    * [Viewing a Person's Profile](#viewing-a-persons-profile)   
+    * [Adding a Gift](#adding-a-gift)   
+    * [All Gifts](#all-gifts)   
+  * [For Gift Receivers](#for-gift-receivers)   
+    * [My Wish List](#my-wish-list)   
+    * [Your Gift Preferences](#your-gift-preferences)   
+  * [Notifications & Reminders](#notifications--reminders)   
+  * [Data & Privacy](#data--privacy)   
+  * [Supported Browsers](#supported-browsers)   
+  * [Known Limitations](#known-limitations)   
+  * [Glossary](#glossary)   
+  * [Architecture](#architecture)   
+    * [System Overview](#system-overview)   
+    * [Tech Stack](#tech-stack)   
+    * [Deployment](#deployment)   
+  * [Contributing](#contributing)   
+  * [License](#license) 
 
-## Deployments
+## **What is Gift App?**
 
-### Frontend 
-Frontend continuously deploys to Netlify to https://gift-app-project.netlify.app/
+People who give gifts regularly lose track of things. Ideas seen in a store or on social media are forgotten, nobody remembers who has already been bought for, and receipts needed for returns disappear.
 
-[![Netlify Status](https://api.netlify.com/api/v1/badges/7223dba5-aa94-4430-836f-e8a77bbce185/deploy-status)](https://app.netlify.com/projects/gift-app-project/deploys)
+**Gift App fixes that.** It gives gift givers one place to:
 
-Pull requests get a Netlify Deploy Preview. Previews can show pages but cannot log in or call the API, because the backend's CORS allows only the production origin.
+* Keep a list of the **people** they buy gifts for.  
+* Record each person's **preferences and sizes** (interests, dislikes, favorite colors, sizes).  
+* Track **gifts** by person and occasion, including whether a gift still needs to be bought or has been purchased.  
+* See **upcoming dates** so gift planning starts early.
 
-### Backend
-The Open Liberty backend runs on Render as a Docker web service built from `Dockerfile.render`. Its API base is `https://gift-app-rppl.onrender.com/gift-app/api` (health check: `/gift-app/api/ping`). A sleeping instance can take about a minute to answer the first request. Setup, environment variables, and the Netlify connection are in [docs/render-deployment.md](docs/render-deployment.md).
+It also helps gift receivers: you can keep a **wish list** and a set of **personal gift preferences** to share with the people who buy for you.
 
-### Database
-PostgreSQL is hosted on Neon. The backend reads the password from the `POSTGRES_PASSWORD` environment variable.
+## **Who is it for?**
 
-### Storybook
-Storybook is continuously deployed to github pages: https://paul-austin-oswego-csc480-hci521.github.io/gift-app/
+| User Type | What they do |
+| :---- | :---- |
+| **Gift Giver** | Tracks people, preferences, gift ideas, purchases, and upcoming occasions |
+| **Gift Receiver** | Maintains a wish list and personal preferences (likes, dislikes, interests, sizes) |
 
-## About this project
+Every account can do both. Everyone can give and receive gifts.
 
-We're building a **thoughtful gift-giving and tracking application**, a tool to replace the scattered mess of iPhone Notes, browser bookmarks, and email receipts people currently use to remember gift ideas, sizes/preferences, what's already been given, and what's still on a wishlist.
+## **How to Access?**
 
-Core problems we're solving for:
-- Gift-givers lose track of ideas seen in stores/social media, forget who they've already bought for, and lose receipts needed for returns.
-- Gift-givers want a shareable record of preferences/sizes for the people they buy for, plus a history of what's been given per person/per year and rough cost tracking.
-- Gift-receivers want an easy way to share what they'd like, and relevant details about themselves, with the people buying for them.
+Gift App is a **web application**, so there is nothing to install. Open it in your browser on a desktop or laptop computer:
 
-### Required technologies
+[**https\://gift-app-project.netlify.app/**](https://gift-app-project.netlify.app/)
 
-Per the course's technical requirements, the web application must be built using:
+Gift App is designed for desktop and laptop screens. A mobile app is out of scope for this project.
 
-- **[Open Liberty](https://openliberty.io/)** as the web/application server
-- **[JSON Web Tokens (JWT)](https://jwt.io/introduction)** for authentication
-- **Microservices architecture** using **[Eclipse MicroProfile](https://microprofile.io/)**
-- **Maven**, typically with the [Liberty Maven plugin](https://github.com/OpenLiberty/ci.maven) for local dev (`mvn liberty:dev`), packaging, and deployment
+**First load may be slow.** The backend runs on a free hosting tier and goes to sleep when idle. The first sign-in after a quiet period can take about a minute.
 
-Other constraints:
-- No mobile app needed, web only.
-- The application must implement QA/audit logging.
-- The solution must meet minimum accessibility standards (WCAG-aligned).
+## **Getting Started**
 
-Helpful references from class:
-- [Open Liberty product page](https://openliberty.io/)
-- [Open Liberty basic tutorial](https://openliberty.io/guides/)
-- [microprofile-starter sample app](https://github.com/ayoho/microprofile-starter)
-- [Open Liberty source](https://github.com/OpenLiberty/open-liberty)
+### **Step 1 — Create an Account**
 
-Decided and recorded as ADRs on the wiki under [Decisions](../../wiki/Decisions): the frontend framework (Carbon Web Components), the database (Neon PostgreSQL), and the deployment target (Render backend, Netlify frontend). Still open: the repository-wide CI/CD policy, which checks are required to merge, and the final app name.
+1. Open Gift App and click **Create Account** on the login page.  
+2. Enter your **First Name**, **Last Name**, **Email**, **Password** and **Confirm Password**. The eye icon shows or hides a password.  
+3. Click **Create Account**.  
+4. You are returned to the login page. If the email is already in use, you will see "An account with those details already exists."
 
-## Getting started
+Already registered? Click **Log In** at the bottom of the form.
 
-### Prerequisites
+### **Step 2 — Log In**
 
-- JDK 21 (target Java version set in `pom.xml`)
-- [Maven](https://maven.apache.org/install.html)
-- Git
+1. Open Gift App.  
+2. Enter your **Email** and **Password**.  
+3. Click **Log In**.  
+4. You land on your **Dashboard**.
 
-### Build and run locally
+If login fails you will see an "Unable to log in" message. Check your email and password and try again.
+
+Your session is kept for the current browser tab. Closing the tab signs you out. The **Remember me** checkbox is shown but does not do anything yet.
+
+## **For Gift Givers**
+
+After you log in, the side menu takes you between **Dashboard**, **My Wish List**, **People** and **All Gifts**. Use **Log out** (top right) when you are done.
+
+### **Your Dashboard**
+
+The Dashboard opens with a **Welcome\!** message and three summaries:
+
+- **People** — the people you are tracking  
+- **Gifts to Buy** — gifts you still need to purchase, with their dates  
+- **All Gifts** — occasions coming up soon
+
+Quick actions on the Dashboard: **Add Person** and **Add Gift** open a window right there, and **Add Date** opens the All Gifts page. Each summary also has a **View all** link and an arrow on each row that opens that person, gift or date.
+
+If you have not added anyone yet, the People area shows "Add a person to start tracking gifts."
+
+### **Managing People**
+
+The **People** page lists everyone you give gifts to.
+
+1. Click **Add Person** on the People page or the Dashboard. A window opens.  
+2. Enter a **First Name** and **Last Name** (both are required). **Email** is optional.  
+3. Click **Save Person** (or **Cancel**, the **X** or the **Esc** key to close without saving).
+
+Pressing **Enter** in a field also saves. The button shows **Saving…** while the request is sent, so extra clicks do not add the person again. When it is done, the window closes and a message confirms who was added; you do not need to refresh the page.
+
+If something goes wrong, a message in the window explains it. The window stays open with what you typed so you can try again. Retrying the same details shortly afterwards will not add the person twice, even if the first attempt did reach the server. If the list itself could not be loaded, click **Retry loading people**.
+
+Use the **Search for people** box to filter the list. Click a person's card to open their profile.
+
+### **Viewing a Person's Profile**
+
+A person's profile shows what you know about them and the gifts you have tracked for them:
+
+| Section | What it holds |
+| :---- | :---- |
+| **Relationship** | How you know them, for example, friend |
+| **Favorite Colors** | Colors they like |
+| **Sizes** | Clothing and other sizes |
+| **Interests** | Things they enjoy |
+| **Dislikes** | Things to avoid |
+| **Gift list** | Gifts tracked for this person (**Item**, **Priority**, **Status**, **Added**) |
+
+Fields with no information show **Not provided**. Use **People** in the breadcrumb to return to the list.
+
+- Click **Add to Gift** to add an item to their list. In the window that opens, enter the item, then click **Save item** (or **Cancel**).
+- Enter a price and choose a **Status**. Both are saved, and a message confirms the gift was added. **Priority** and the **Added** date are not saved yet for other people's gifts.
+- To remove a person, click **Delete person** at the bottom of their profile, then **Delete person** again in the window that opens (or **Cancel** to keep them). This also deletes every gift on their list and cannot be undone.
+
+### **Adding a Gift**
+
+Click **Add Gift** on the Dashboard. In the **Add Gift** window:
+
+| Field | What to enter |
+| :---- | :---- |
+| **Gift Name** | What the gift is (required) |
+| **Gift Link** | A link to the item |
+| **Quantity** | How many (1 if left blank) |
+| **Occasion** | For example, Birthday, Anniversary or Holiday |
+| **Who is this gift for?** | Choose a person (required) |
+| **Set Status** | *Need to buy* or *Purchased* |
+
+Click **Add Gift** to save, or the **X** or the **Esc** key to close without saving. If the save fails, the window stays open with a message so you can try again. Gifts marked *Need to buy* show under **Gifts to Buy** on your Dashboard.
+
+### **All Gifts**
+
+**All Gifts** lists the occasions you are planning gifts for. Three summary tiles sit at the top:
+
+| Summary tile | What it tells you |
+| :---- | :---- |
+| **Dates in next 30 days** | Occasions coming up soon |
+| **Gifts still to buy** | How many gifts are not yet purchased |
+| **Dates with no gift planned** | Dates that still need a gift idea |
+
+The **Dates in next 30 days** tile has a **View dates** link. Below the tiles, each date shows the days remaining, the person, the date, and a status such as **Not purchased**. Use **Search dates or people** to narrow the list.
+
+## **For Gift Receivers**
+
+### **My Wish List**
+
+**My Wish List** is your own list of things you would like to receive.
+
+- Each item has a **Priority** and **Status** (for example *Medium* and *Wanted*).  
+- Click **Add to My Wish List** to add an item.  
+- Click **Save item** once. The window closes and a message confirms the item was saved with its priority and status. The **Added** date is not saved yet. If saving fails, the window stays open so you can try again; retrying the same new item shortly afterwards will not add it twice.  
+- Use **Search** to find items, or open the **filter** and click **Apply** (or **Reset** to clear filters).
+
+### **Your Gift Preferences**
+
+Your Gift Preferences is where you describe yourself so others can buy for you well. From **My Wish List**, open a preference tile to reach the full page, fill in what applies, then click **Save Preferences**:
+
+- **Favorite Colors**  
+- **Clothing Size** (shirt, pant, shoe, jacket, dress)  
+- **Style Preferences** and **Favorite Brands**  
+- **Favorite Food & Drink**  
+- **Jewelry Preferences** (ring size, metal)  
+- **Likes**, **Dislikes** (things you would prefer not to receive) and **Interests**
+
+If preferences cannot be saved or loaded, click **Retry loading**.
+
+## **Notifications & Reminders**
+
+Gift App does not send notifications or reminders yet. Upcoming dates and gifts still to buy are shown on your **Dashboard** and **All Gifts** page.
+
+## **Data & Privacy**
+
+Gift App stores the people, gifts and preferences you enter so you can see them again when you log in. Only you can see your own account's information.
+
+## **Supported Browsers**
+
+| Browser | Supported |
+| :---- | :---- |
+| Google Chrome | Yes |
+| Mozilla Firefox | Yes |
+| Apple Safari | Yes |
+
+## **Known Limitations**
+
+- **Web only.** There is no mobile app, and phones and tablets are not optimized.  
+- **Single account per person.** Accounts are not shared, so there is no real-time collaboration on lists.  
+- **Slow first request.** The backend sleeps when idle (see [How to Access](#how-to-access)).  
+- **Remember me** is not functional yet.  
+- **Backend restarts sign you out.** Login tokens are invalidated on redeploy, so you will need to log in again.  
+- **Pull request previews cannot log in** or call the API.
+
+## **Glossary**
+
+| Term | Definition |
+| :---- | :---- |
+| **Person** | Someone you track gifts and preferences for |
+| **Gift** | An item you plan to give, or have given, to a person |
+| **Occasion** | The event a gift is for, such as a birthday or holiday |
+| **Gift Status** | Whether a gift is *Need to buy* or *Purchased* |
+| **Wish List** | Items you would like to receive |
+| **Preferences** | Likes, dislikes, interests, and sizes used to choose gifts |
+| **Dashboard** | Your home page summary of people, gifts to buy, and upcoming dates |
+| **JWT** | JSON Web Token — the signed token the app uses to keep you logged in |
+| **WCAG** | Web Content Accessibility Guidelines — the accessibility standard the project follows |
+| **ADR** | Architecture Decision Record — a short wiki page recording a design decision |
+
+## **Architecture**
+
+Gift App is a decoupled web application: a Carbon Design System frontend talks to an Open Liberty (MicroProfile) backend over REST, backed by PostgreSQL.
+
+### **System Overview**
 
 ```
-# Clone the repo
+Browser
+  │
+  ▼
+Frontend (Vite + Carbon Web Components) ── Netlify
+  │   REST + JWT (Authorization: Bearer ...)
+  ▼
+Backend (Open Liberty, JAX-RS) ── Render (Docker)
+  │
+  ▼
+PostgreSQL ── Neon
+```
+
+Main API resources: `/auth` (login, signup), `/user`, `/user/{id}/person`, `/user/{id}/gift`, `/user/{id}/preferences` and `/user/{id}/wished_items`. See `frontend/docs/api-expectations.md` for the current contract.
+
+### **Tech Stack**
+
+| Layer | Technology |
+| :---- | :---- |
+| **Frontend** | Plain JavaScript, Vite, IBM Carbon Design System (Web Components), Storybook |
+| **Frontend Testing** | Vitest, Testing Library, Playwright, Happo (visual regression) |
+| **Backend** | Java 21, Jakarta EE, Open Liberty, Eclipse MicroProfile, JAX-RS, Maven |
+| **Database** | PostgreSQL on Neon |
+| **Authentication** | Email and password login, JSON Web Tokens (JWT) |
+| **CI/CD** | GitHub Actions, Netlify, Render |
+| **Hosting** | Netlify (frontend), Render (backend), GitHub Pages (Storybook) |
+
+Why these choices: see the ADRs on the [wiki](../../wiki).
+
+### **Deployment**
+
+| Piece | Where |
+| :---- | :---- |
+| **Frontend** | Netlify — [https\://gift-app-project.netlify.app/](https://gift-app-project.netlify.app/). Pull requests get a Deploy Preview. |
+| **Backend** | Render — Docker web service built from `Dockerfile.render`. Health check at `/gift-app/api/ping`. |
+| **Database** | Neon PostgreSQL. The backend reads the password from `POSTGRES_PASSWORD`. |
+| **Storybook** | GitHub Pages, deployed by CI. |
+
+Render setup is in [`docs/render-deployment.md`](http://docs/render-deployment.md). Required variables are `POSTGRES_PASSWORD`, `FRONTEND_ORIGIN`, `KEYSTORE_PASSWORD`, `JWT_ISSUER` and `PORT`. **Never commit secrets.**
+
+Repository layout:
+
+```
+.
+├── src/                 # Backend (Open Liberty, JAX-RS)
+├── pom.xml              # Maven config (backend)
+├── Dockerfile           # Local / packaging image
+├── Dockerfile.render    # Production image used on Render
+├── deploy/render/       # Liberty overrides for Render
+├── docs/                # Deployment and QA documentation
+├── netlify.toml         # Netlify build settings
+├── frontend/            # Vite + Carbon Web Components app
+│   ├── pages/           # One HTML file per page
+│   ├── src/             # App code, components, API client
+│   └── stories/         # Storybook stories
+└── .github/             # Workflows, CODEOWNERS, issue and PR templates
+```
+
+---
+
+## **Contributing**
+
+`main` and `develop` are protected, so nobody pushes directly to either. Create a feature branch off `develop` (for example `feat/backend-setup`), open a pull request into `develop`, and fill out the [PR template](http://.github/PULL_REQUEST_TEMPLATE.md). Write commits with [Conventional Commits](https://www.conventionalcommits.org/) and review with [Conventional Comments](https://conventionalcomments.org/). At the end of each sprint, `develop` is released to `main` with a merge commit. Full details: [Branching and Pull Requests](../../wiki/Branching-and-Pull-Requests) and [Team Workflow](../../wiki/Team-Workflow).
+
+**Prerequisites** — JDK 21, Node.js 22+ and npm, Git, Maven (or use the included `mvnw` wrapper).
+
+**Quick start:**
+
+```sh
 git clone https://github.com/Paul-Austin-Oswego-CSC480-HCI521/gift-app.git
 cd gift-app
-
-The application reads the PostgreSQL password from the
-POSTGRES_PASSWORD environment variable.
-
-in a file named 'server.env', sitting right next to server.xml:
-  -add a new line --> POSTGRES_PASSWORD="passwd" 
-    without the quotes, enter the database password for the database user configured in server.xml
-
-
-# Build and start the server in dev mode (live reload, no manual rebuild/redeploy)
-mvn liberty:dev
-
-# Run integration tests
-    while open liberty is not open -> mvn clean verify
-    (use the provided wrapper for your OS, or if install just use mvn)
 ```
 
-Once running, the app is available at `http://localhost:9080` (or whatever port is configured in `server.xml`); the API is under `http://localhost:9080/gift-app/api`. To run the frontend against it, see [frontend/README.md](frontend/README.md); the frontend's `VITE_API_BASE_URL` defaults to that local API URL.
+Backend — create `server.env` next to `server.xml` (under `src/main/liberty/config`) with the database password, without quotes:
 
-> Fill in module-specific build/run instructions here as the project's services/modules take shape.
+```
+POSTGRES_PASSWORD=your-password-here
+```
 
-### Running with Docker
+```sh
+mvn liberty:dev   # API at http://localhost:9080/gift-app/api (check GET /gift-app/api/ping)
+```
 
-A root-level `Dockerfile` packages the built app into an Open Liberty container image (starting from `icr.io/appcafe/open-liberty:kernel-slim-java21-openj9-ubi-minimal`), copying in `src/main/liberty/config` and the built `.war` from `target/`. Build the `.war` first, then build/run the image:
+To build the container image instead:
 
-```bash
+```sh
 mvn package
 docker build -t gift-app .
 docker run -p 9080:9080 -p 9443:9443 gift-app
 ```
 
-This is a packaging/deployment path, not a replacement for local dev — use `mvn liberty:dev` day-to-day for live reload.
+Frontend:
 
-Production on Render uses a separate `Dockerfile.render`, which builds the WAR inside the image, includes the PostgreSQL driver, and leaves out the development-only `DBTest` endpoint. Runtime configuration for it lives in `deploy/render/overrides.xml` and Render environment variables (`POSTGRES_PASSWORD`, `FRONTEND_ORIGIN`, `KEYSTORE_PASSWORD`, `JWT_ISSUER`, `PORT`); never commit those values. See [docs/render-deployment.md](docs/render-deployment.md).
-
-## Project structure
-
-This repo currently holds **two separate apps** rather than one combined Maven project:
-
-```
-.
-├── src/
-│   ├── main/
-│   │   ├── java/        # Backend application source code (JAX-RS/microservices)
-│   │   ├── liberty/     # Open Liberty server config (server.xml, etc.)
-│   │   └── resources/   # MicroProfile config, etc.
-│   └── test/            # Unit and integration tests
-├── pom.xml              # Maven project config (backend)
-├── Dockerfile           # Packages the backend into an Open Liberty container image
-├── Dockerfile.render    # Production image run on Render (see docs/render-deployment.md)
-├── deploy/render/       # Liberty config overrides for the Render deployment
-├── docs/                # Deployment documentation
-├── netlify.toml         # Netlify build settings for the frontend
-├── frontend/            # Separate Node/Vite project (Carbon Web Components + Storybook);
-│                         # its own package.json, dev server, and README - talks to the
-│                         # backend over REST, not served from src/main/webapp.
-│                         # Page HTML is in frontend/pages/, app code in frontend/src/
-│                         # (see frontend/README.md for the layout)
-└── README.md
+```sh
+cd frontend
+npm install
+cp .env.example .env   # adjust VITE_API_BASE_URL if needed
+npm run dev            # http://localhost:5173
+npm run storybook      # component explorer at http://localhost:6006
 ```
 
-_(Update this section as the actual module/service layout evolves. The backend will likely grow into multiple services, e.g. user profiles, gift lists, wishlists.)_
+**Running tests:**
 
-## Testing
+| What | Command |
+| :---- | :---- |
+| Backend unit tests | `./mvnw test` |
+| Backend integration tests (server not running) | `mvn clean verify` |
+| Frontend unit and component tests | `cd frontend && npm test` |
+| Accessibility checks on every Storybook story | `cd frontend && npm run test:a11y` |
 
-For the opt-in live authentication HTTP/JWT contract suite, see
-[Authentication contract tests](docs/qa/authentication-contract-tests.md). It requires a running backend and a designated test account; ordinary unit tests do not verify deployed token signing.
+GitHub Actions runs backend unit tests, frontend lint and unit tests, Happo visual regression and the Storybook deploy. Testing is split by layer ([ADR-006](../../wiki/ADR-Testing-Ownership)): Front End owns visual and component tests, Back End owns API and database tests, and QA owns user workflows, regression, load and system verification with Playwright (see [Playwright for QA](../../wiki/Playwright-for-QA)).
 
-Testing isn't an afterthought. We're using Agile methodology and Test-Driven Development, and validating with System Verification Testing (SVT) before merging significant features:
+Feel free to open an issue or pull request — PR and issue templates are provided in the repo.
 
-- **Unit tests (TDD):** write tests alongside/before implementation; run via `mvn test`.
-- **System Verification Testing (SVT):** SVT acts as the "first customer" for the app. It doesn't test every combination, but validates that a full end-to-end flow works (e.g., a request traveling from the front end through the REST layer to the database and back), including any auth/token propagation. Include basic usability testing here too: can someone follow this README to get the app running from scratch?
-- **Load/stress testing:** tools like [JMeter](https://github.com/apache/jmeter) can be used to run multiple threads / stress-test the app, once there's a running service to point it at.
-- **CI/CD:** the repository-wide policy is not finalized, see the [CI/CD Pipeline ADR](../../wiki/ADR-CI-CD-Pipeline) on the wiki. Workflows under `.github/workflows/` currently run backend unit tests (`./mvnw test`), frontend checks (Carbon lint and unit tests), Happo visual regression, and the Storybook GitHub Pages deploy; see [the workflows README](.github/workflows/README.md). Netlify and Render also build from GitHub. QA and Full Stack still need to decide together which checks are required to merge.
+## **License**
 
-## Repo roles
+Licensed under the **MIT License**. See [LICENSE](http://LICENSE).
 
-**GitHub admin:** Shauna Keating ([@shkeating](https://github.com/shkeating)). She decides how code is integrated (merge strategy, branch protections, access).
-**Build coordinator:** Lin Thant ([@linthantaung-gif](https://github.com/linthantaung-gif)).
+Copyright © 2026 CSC480/HCI521 Fall 2026 Team (Oswego).
 
-For the rest of the team roster by sub-team, see [Teams](../../wiki/Teams) on the wiki; for how the sprint cycle works, see [Team Workflow](../../wiki/Team-Workflow); for branching/PR conventions, see [Branching and Pull Requests](../../wiki/Branching-and-Pull-Requests). Review ownership by path is in [CODEOWNERS](.github/CODEOWNERS).
+---
 
-## A note on AI tool use
-
-Per course policy, AI tools are allowed in this project as long as you're **transparent** about what you used them for (note it in commit messages/PR descriptions where relevant) and **accountable** for the results. You can't blame AI for bugs or bad UI, and your own understanding/identity needs to show through the work.
-
-This README itself was drafted with Claude, by compiling and organizing our class notes, lecture slides, and course materials, not written from scratch by a person first. Treat it as a living document, and correct/expand it as the project evolves.
-
-## Reporting issues
-
-Please use the issue templates when filing [bug reports](.github/ISSUE_TEMPLATE/bug_report.yml) or [feature requests](.github/ISSUE_TEMPLATE/feature_request.yml).
-
-## License
-
-This project is licensed under the terms of the [LICENSE](LICENSE) file in this repository (MIT).
-
+*Gift App was developed as part of the CSC480 / HCI 521 Software Design course at SUNY Oswego, Fall 2026\.*

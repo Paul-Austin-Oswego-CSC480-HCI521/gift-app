@@ -13,6 +13,7 @@ export class DashboardRow extends LitElement {
     subtitle: { type: String },
     variant: { type: String },   // "link" | "checkbox"
     checked: { type: Boolean },
+    disabled: { type: Boolean },
     // Prefix for the data-testid hooks inside the row (the parent sets it per row).
     testId: { type: String, attribute: "test-id" },
   };
@@ -45,6 +46,7 @@ export class DashboardRow extends LitElement {
     super();
     this.variant = "link";
     this.checked = false;
+    this.disabled = false;
   }
 
   _toggle(e) {
@@ -66,7 +68,7 @@ export class DashboardRow extends LitElement {
         </div>
         ${this.variant === "checkbox"
           ? html`<cds-checkbox data-testid="${this.testId}-checkbox" hide-label label-text="Mark ${this.heading} purchased"
-              ?checked=${this.checked}
+              .checked=${this.checked} ?disabled=${this.disabled}
               @cds-checkbox-changed=${this._toggle}></cds-checkbox>`
           : html`<cds-icon-button data-testid="${this.testId}-open-button" kind="ghost" size="lg" align="left" @click=${this._select}>
               ${iconLoader(ArrowRight32, { slot: "icon" })}

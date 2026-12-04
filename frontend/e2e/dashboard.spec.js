@@ -1,0 +1,94 @@
+import { test, expect, signIn, mockApi } from "./fixtures/index.js";
+
+test.describe("dashboard", () => {
+  test("shows the mocked people and gifts when signed in", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/dashboard");
+
+    await expect(page.getByTestId("dashboard-people-row-0")).toContainText("Alex Rivera");
+    await expect(page.getByTestId("dashboard-people-total")).toContainText("2");
+    await expect(page.getByTestId("dashboard-gifts-row-0")).toContainText("Pour-over coffee set");
+  });
+
+  test("sends a signed-out visitor to the login page", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("login-form")).toBeVisible();
+  });
+
+  test("opens the add gift modal", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-gifts-add-button").click();
+    await expect(page.getByTestId("gift-modal-name-input")).toBeVisible();
+  });
+});
+
+const posts = (calls) => calls.filter((call) => call.method === "POST");
+
+test.describe("adding from the dashboard", () => {
+  async function addPerson(page) {
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-people-add-button").click();
+    await page.getByTestId("people-first-name-input").locator("input").fill("Grace");
+    await page.getByTestId("people-last-name-input").locator("input").fill("Hopper");
+    await page.getByTestId("people-save-button").click();
+  }
+
+  async function addGift(page) {
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-gifts-add-button").click();
+    await page.getByTestId("gift-modal-name-input").locator("input").fill("Telescope");
+    await page.getByTestId("gift-modal-person-dropdown").click();
+    await page.locator('[data-testid^="gift-modal-person-option-"]').first().click();
+    await page.getByTestId("gift-modal-submit-button").click();
+  }
+
+  test("Add Person saves from a dialog without leaving the dashboard", async ({ page }) => {
+    const { calls } = await mockApi(page);
+    await addPerson(page);
+
+    await expect(page.getByTestId("dashboard-success-banner")).toBeVisible();
+    await expect(page.getByTestId("people-add-modal")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(posts(calls).map((call) => call.body.fullName)).toEqual(["Grace Hopper"]);
+  });
+
+  test("a failed Add Person keeps the dialog open with the reason", async ({ page }) => {
+    await mockApi(page, { addPerson: { status: 500, body: {} } });
+    await addPerson(page);
+
+    await expect(page.getByTestId("people-form-error")).toBeVisible();
+    await expect(page.getByTestId("people-add-modal")).toBeVisible();
+  });
+
+  test("Cancel on Add Person closes it and returns focus to the card's button", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-people-add-button").click();
+    await page.getByTestId("people-cancel-button").click();
+
+    await expect(page.getByTestId("people-add-modal")).toHaveCount(0);
+    await expect(page.getByTestId("dashboard-people-add-button").locator("button")).toBeFocused();
+  });
+
+  test("Add Gift saves to the chosen person and closes", async ({ page }) => {
+    const { calls } = await mockApi(page);
+    await addGift(page);
+
+    await expect(page.getByTestId("gift-modal-dialog")).toHaveCount(0);
+    expect(posts(calls)).toHaveLength(1);
+    expect(posts(calls)[0].path).toMatch(/\/gift\/person\/\d+$/);
+    expect(posts(calls)[0].body).toMatchObject({ name: "Telescope", status: { stage: "updated" } });
+  });
+
+  test("a failed Add Gift keeps the dialog open with the reason", async ({ page }) => {
+    await mockApi(page, { addGift: { status: 500, body: {} } });
+    await addGift(page);
+
+    await expect(page.getByTestId("gift-modal-error-banner")).toBeVisible();
+    await expect(page.getByTestId("gift-modal-name-input").locator("input")).toHaveValue("Telescope");
+  });
+});

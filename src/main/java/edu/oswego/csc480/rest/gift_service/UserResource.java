@@ -10,11 +10,8 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.List;
 
 @Path("user")
 @Produces(MediaType.APPLICATION_JSON)
@@ -25,18 +22,6 @@ public class UserResource {
 
     @Inject
     private UserRepository userRepository;
-
-    @Inject
-    private JsonWebToken token;
-
-    //Returns all users
-    //maybe should not allow "user" to access it?
-    @GET
-    public Response getUsers() {
-        log.warn("Got request for querying EVERY USER from user {}.", token.getSubject());
-        List<User> users = userRepository.findAll().toList();
-        return Response.ok(users).build();
-    }
 
     //Return a single user
     @GET
@@ -58,10 +43,14 @@ public class UserResource {
             log.warn("User {} does not exist.", id);
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        updatedUser.setId(id);
-        User savedUser = userRepository.save(updatedUser);
+        // Copy only profile fields. Saving the request body would replace the password hash and the
+        // user's people, wish list and preferences with whatever the body left out.
+        if (updatedUser.getFirstName() != null) existingUser.setFirstName(updatedUser.getFirstName());
+        if (updatedUser.getSurname() != null) existingUser.setSurname(updatedUser.getSurname());
+        if (updatedUser.getEmail() != null) existingUser.setEmail(updatedUser.getEmail());
+        if (updatedUser.getUsername() != null) existingUser.setUsername(updatedUser.getUsername());
+        User savedUser = userRepository.save(existingUser);
         log.info("User {} updated successfully.", id);
-        updatedUser.setPasswordHash(existingUser.getPasswordHash()); //Copy password hash from existing user on to update user to save it
         return Response.ok(savedUser).build();
     }
 

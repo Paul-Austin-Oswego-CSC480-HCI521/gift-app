@@ -4,10 +4,10 @@ import edu.oswego.csc480.entities.User;
 import edu.oswego.csc480.repositories.UserRepository;
 import edu.oswego.csc480.rest.auth.AuthResource;
 import edu.oswego.csc480.rest.auth.LoginRequest;
-import edu.oswego.csc480.rest.auth.LoginResponse;
 import edu.oswego.csc480.security.PasswordService;
 import edu.oswego.csc480.utils.auth.JwtService;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -159,16 +159,42 @@ public class AuthResourceTest {
 
         try (Response response = resource.login(request(EMAIL, PASSWORD))) {
             assertEquals(200, response.getStatus());
-            LoginResponse result = assertInstanceOf(LoginResponse.class, response.getEntity());
-            assertEquals("test-token", result.getToken());
-            assertEquals(Integer.valueOf(42), result.getUserId());
+            assertEquals(Map.of("userId", 42), response.getEntity());
+            NewCookie cookie = response.getCookies().get("gift_access_token");
+            assertNotNull(cookie);
+            assertEquals("test-token", cookie.getValue());
+            assertEquals("/", cookie.getPath());
+            assertNull(cookie.getDomain());
+            assertTrue(cookie.isHttpOnly());
+            assertTrue(cookie.isSecure());
+            assertEquals(NewCookie.SameSite.STRICT, cookie.getSameSite());
+            assertEquals(NewCookie.DEFAULT_MAX_AGE, cookie.getMaxAge());
             assertEquals(MediaType.APPLICATION_JSON_TYPE, response.getMediaType());
-            assertEquals("no-store", response.getHeaderString("Cache-Control"));
+            assertEquals("private, no-store", response.getHeaderString("Cache-Control"));
         }
 
         verify(users).findByEmail(EMAIL);
         verify(passwords).verify(PASSWORD, passwordHash);
         verify(tokens).mintAccessToken(42, List.of("user"), EMAIL);
+    }
+
+    @Test
+    public void logout_clearsSecureCookie_204() {
+        try (Response response = resource.logout()) {
+            assertEquals(204, response.getStatus());
+            assertFalse(response.hasEntity());
+            NewCookie cookie = response.getCookies().get("gift_access_token");
+            assertNotNull(cookie);
+            assertEquals("", cookie.getValue());
+            assertEquals(0, cookie.getMaxAge());
+            assertEquals("/", cookie.getPath());
+            assertNull(cookie.getDomain());
+            assertTrue(cookie.isHttpOnly());
+            assertTrue(cookie.isSecure());
+            assertEquals(NewCookie.SameSite.STRICT, cookie.getSameSite());
+            assertEquals("private, no-store", response.getHeaderString("Cache-Control"));
+        }
+        verifyNoInteractions(users, passwords, tokens);
     }
 
     private void inject(String name, Object value) throws Exception {
@@ -195,12 +221,49 @@ public class AuthResourceTest {
         try (Response response = resource.signup(form)) {
             assertEquals(201, response.getStatus());
             assertEquals("user/42", response.getLocation().toString());
-            LoginResponse result = assertInstanceOf(LoginResponse.class, response.getEntity());
-            assertEquals("test-token", result.getToken());
-            assertEquals(Integer.valueOf(42), result.getUserId());
+            assertEquals(Map.of("userId", 42), response.getEntity());
+            NewCookie cookie = response.getCookies().get("gift_access_token");
+            assertNotNull(cookie);
+            assertEquals("test-token", cookie.getValue());
+            assertEquals("/", cookie.getPath());
+            assertNull(cookie.getDomain());
+            assertTrue(cookie.isHttpOnly());
+            assertTrue(cookie.isSecure());
+            assertEquals(NewCookie.SameSite.STRICT, cookie.getSameSite());
+            assertEquals(NewCookie.DEFAULT_MAX_AGE, cookie.getMaxAge());
+            assertEquals(MediaType.APPLICATION_JSON_TYPE, response.getMediaType());
+            assertEquals("private, no-store", response.getHeaderString("Cache-Control"));
         }
 
         verify(users, never()).findByUsername(any());
+    }
+
+    @Test
+    public void signup_stripsSpacesAroundTheEmail() {
+        String email = "signup@example.test";
+        when(users.findByEmail(email)).thenReturn(Optional.empty());
+        when(users.save(any(User.class))).thenAnswer(invocation -> {
+            User signup = invocation.getArgument(0);
+            assertEquals(email, signup.getEmail());
+            signup.setId(42);
+            return signup;
+        });
+        when(tokens.mintAccessToken(42, List.of("user"), email)).thenReturn("test-token");
+
+        var form = new AuthResource.SignupForm("First", "Last", "  " + email + " ", null, PASSWORD);
+        try (Response response = resource.signup(form)) {
+            assertEquals(201, response.getStatus());
+        }
+        verify(users).findByEmail(email);
+    }
+
+    @Test
+    public void signup_existingEmailWithSpaces_409() {
+        var form = new AuthResource.SignupForm("First", "Last", " " + EMAIL + " ", null, PASSWORD);
+        try (Response response = resource.signup(form)) {
+            assertEquals(409, response.getStatus());
+        }
+        verify(users, never()).save(any(User.class));
     }
 
     @Test
@@ -226,6 +289,7 @@ public class AuthResourceTest {
         try (response) {
             assertEquals(status, response.getStatus());
             assertEquals(Map.of("message", message), response.getEntity());
+            assertFalse(response.getCookies().containsKey("gift_access_token"));
             assertEquals(MediaType.APPLICATION_JSON_TYPE, response.getMediaType());
             assertEquals("no-store", response.getHeaderString("Cache-Control"));
         }

@@ -65,6 +65,9 @@ public class UserWishedItemResource {
         }
 
         item.setId(null);
+        if(item.getStatus() != null ) {
+            item.getStatus().setId(null);
+        }
         item.setUser(currentUser);currentUser.getWishlist().add(item);
         userRepository.save(currentUser);
 
@@ -110,6 +113,11 @@ public class UserWishedItemResource {
 
         existing.setGiftName(item.getGiftName());
         existing.setValue(item.getValue());
+        if(item.getStatus() != null ) {
+            item.getStatus().setId(null);
+        }
+        existing.setStatus(item.getStatus());
+        existing.setPriority(item.getPriority());
         log.info("User {} updated wished item {} in their wishlist.", uid, wid);
         userRepository.save(currentUser);
         return Response.noContent().build();

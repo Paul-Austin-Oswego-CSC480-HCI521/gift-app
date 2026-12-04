@@ -19,7 +19,7 @@ imports or `require-auth` into a page: they come from the partials and `src/app/
 
 ### How a page's content is composed
 
-Copy `gift-dashboard`, `gift-people` and `gift-upcoming-dates`. They all follow one recipe, so a new
+Copy `gift-dashboard`, `gift-people` and `gift-all-gifts`. They all follow one recipe, so a new
 page should need **no page CSS file and no `<style>`**:
 
 1. **The HTML is thin**: `<main class="page-main" aria-label="..."><gift-<page>></gift-<page>></main>`
@@ -35,6 +35,10 @@ page should need **no page CSS file and no `<style>`**:
    The component's own `css` should be small: a grid for the section and a few Figma-specific sizes
    (comment each one with its Figma value). If a rule would help a second page, put it in a shared
    module in `src/styles/` instead, as above.
+   Wrap the `<h1>` and the controls that should stay in view (search, Add button, breadcrumb, Save) in
+   `<header class="page-header">`. `pageContentStyles` makes it sticky under the fixed `cds-header` and
+   full width, so the title and controls do not scroll away. Do not restyle it per page; see
+   `docs/frontend-structure.md#sticky-page-header`.
 3. **The component only renders what it is given** (`loading`, `error`, and data as properties) and
    emits domain events. It does no `fetch`. This keeps stories and unit tests offline.
 4. **The page script does the I/O**: `import "../app/boot-authed.js"`, fetch with `apiFetch`, assign
@@ -108,7 +112,7 @@ Never hand-roll these. Use the Carbon equivalent:
 | link | `cds-link` |
 | header and top navigation | `cds-header`, `cds-header-nav`, `cds-header-nav-item` |
 | side navigation | `cds-side-nav`, `cds-side-nav-items`, `cds-side-nav-link`, `cds-side-nav-divider` |
-| modal / dialog | `cds-modal` (`cds-modal-header`, `cds-modal-body`) |
+| modal / dialog | `gift-modal`, our shell around `cds-modal` ([how](docs/carbon-conventions.md#modals)) |
 | card / surface | `cds-tile` |
 | tag / badge | `cds-tag` |
 | table | `cds-table`, `cds-data-table` |
@@ -128,6 +132,10 @@ A `gift-*` component is a Lit element whose template is mostly `cds-*` elements.
 `cds-inline-notification`, and add only what Carbon does not: validation rules, state, and a
 domain event (`login-submit`).
 
+- **Dialogs:** build every one on `gift-modal` (pass `heading`, `.fields`, `.saving`; listen for
+  `item-submit` and `modal-closed`). Never put a `cds-modal` in a feature component. Fields render in
+  the shell's shadow root, so read [docs/carbon-conventions.md#modals](docs/carbon-conventions.md#modals)
+  first.
 - Import each Carbon component from its own path (`@carbon/web-components/es/components/button/index.js`).
   Never import the package root.
 - Put behavior in the component (validation, state, events). Put visual decisions in tokens.
@@ -149,7 +157,9 @@ domain event (`login-submit`).
   Copy the body tag from `pages/dashboard.html`:
   `<body data-carbon-theme="brand">`. Stories are the exception: the decorator in
   `.storybook/preview.js` wraps each one in a `<div>` with the theme class and attribute (and the
-  toolbar switches light/dark), so do not add them in a story.
+  toolbar switches light/dark/system), so do not add them in a story. In the app the theme is set
+  for you by `src/theme/theme.js` (sun / moon / auto icon switcher in the side nav; Light is the default, Auto follows the system): do not set
+  `cds--g100` or `brand-dark` in a page or component.
 - Headings use Outfit (`--font-family-heading`). `brand-theme.css` applies it to `h1`-`h6` and
   `cds--type-heading-*` in the page, but those rules cannot reach inside a shadow root: a `gift-*`
   component that renders its own heading must set `font-family: var(--font-family-heading)` (and
@@ -213,7 +223,8 @@ components with nothing of ours on top. Logic that needs no browser goes in `<ta
 - Assert on our component's own state and events (`host.open`, `invalidText`, `args.onX`), not just Carbon's.
 - Scope any axe exemption to the one story that needs it.
 
-Copy from `gift-login-form.stories.js`, `gift-modal.stories.js` and `gift-dashboard.stories.js`. Details:
+Copy from `gift-login-form.stories.js`, `gift-modal.stories.js`, `gift-add-gift-modal.stories.js` and
+`gift-dashboard.stories.js`. Details:
 `docs/carbon-conventions.md#interactive-stories-play-functions`.
 
 ## Required for every component
@@ -234,7 +245,9 @@ Run from `frontend/`:
 ```sh
 npm run lint:carbon     # Carbon-first + Carbon attribute checks, also runs in CI and must pass to merge
 npm run test:unit
-npm run test:storybook  # runs every story and its play function in a browser, includes accessibility checks
+npm run test:storybook  # runs every story and its play function in a browser
+npm run test:storybook:dark  # the same in the dark theme, and fails on color-contrast violations
+npm run test:e2e        # Playwright: the dark mode flow and axe color-contrast on every page in light and dark (e2e/theme.spec.js)
 npm run build
 ```
 
@@ -249,10 +262,10 @@ saying why. See `gift-login-form.stories.js`. Don't turn off other rules or exem
 **Carbon radios (`cds-radio-button-group` / `cds-radio-button`):** Carbon renders
 `aria-readonly="false"` on the fieldset and each radio input, which axe's `aria-allowed-attr` rule
 rejects (3 violations per group). We can't change it from outside the shadow root. In any story that
-renders a radio group (including via `gift-modal`), disable only `aria-allowed-attr` with
+renders a radio group (including inside a `gift-modal`), disable only `aria-allowed-attr` with
 `parameters.a11y.config.rules` **and** set `parameters.happo.targets: ["chrome-large"]`, because
-Happo's `accessibility` target ignores the a11y config. Copy `carbonRadioAriaReadonly` from
-`gift-modal.stories.js`. Renaming or adding a story shows these as "new" violations in Happo until
+Happo's `accessibility` target (run locally with `npm run happo:a11y`, not in CI) ignores the a11y config. Import `carbonRadioAriaReadonly` from
+`stories/helpers/a11y.js`. Renaming or adding a story shows these as "new" violations in Happo until
 the exemption is on it.
 
 `npm run lint:carbon` fails if a component imports neither a Carbon component nor another `gift-*`

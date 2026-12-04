@@ -46,19 +46,21 @@
 :root [data-carbon-theme="brand-dark"] {
   /* Backgrounds & layers */
   --side-nav-link-color: #8CC4B6; /* lightened brand green, same as --card-heading: #1C544A is 2:1 on the dark side nav */
-  --side-nav-background: #191813; /* same as --cds-background in the dark theme */
+  --side-nav-background: #191813; /* same as --cds-background, which is what the header paints: the chrome (header + side nav) is one shade, and the page is darker, see --page-background */
   --cds-background: #191813; /* subtle warm-cream tint of g100 #161616, same lightness */
-  --page-background: var(--cds-background);
+  --page-background: #100F0B; /* darker than the header and side nav (#191813) so the content area sits back from the chrome, the reverse of light where the page is the lightest surface. Same warm hue, lower lightness */
   --cds-background-inverse: #f4f4f4; /* Carbon default — pairs correctly with dark text-inverse below, see note above */
   --cds-layer-01: #222A26; /* subtle brand-green tint of g100 #262626, same lightness */
   --cds-layer-02: #343E39; /* was g100 default #393939 - a whisper of layer-01's sage tint (same lightness); see brand-theme.css for the same fix in light */
-  --cds-field-01: #262626; /* Carbon default, unchanged - tried matching layer-01's sage tint and reverted: text-input/textarea/etc. read as editable fields, not cards, so they stay plain like field-02, not tinted like the tile-facing layers (see brand-theme.css) */
-  --cds-field-02: #393939; /* Carbon default, unchanged */
+  --cds-field-01: #1D1B16; /* warm-neutral, a shade below --tile-background (#26231D) so a field sits recessed in the card. Not sage: fields read as editable, not as cards. Same approach as light's field-01, which is warm-neutral and a shade darker than its surface (see brand-theme.css) */
+  --cds-field-02: #36322B; /* same warm family, one step lighter, for fields on --cds-layer-02 */
+  --cds-field-hover-01: #2A2720; /* warm, between field-01 and the tile, so hovering a field does not flash Carbon's plain #333333 */
+  --cds-field-hover-02: #423D35;
 
   /* Layer hover state - Carbon's own accordion/tile :hover rules read --cds-layer-hover,
      which defaults to plain Carbon gray unrelated to layer-01/02 above, so hovering a
      sage-tinted surface flashed cool gray (see brand-theme.css for the same fix in light).
-     field-hover is left at Carbon's default since field-01/02 above are plain too. */
+     field-hover is warm, next to field-01/02 above. */
   --cds-layer-hover-01: #2E3833;
   --cds-layer-hover-02: #404E47;
   --cds-layer-hover-03: #596D63;
@@ -72,8 +74,13 @@
   --cds-layer-accent-hover-01: #404E47;
   --cds-layer-accent-hover-02: #4A5A52;
 
-  --card-background: #222A26; /* dark equivalent of the light #FCFBF4 card: layer-01 */
-  --card-heading: #8CC4B6; /* lightened brand green: 7.49:1 on --card-background (#1C544A would be 1.69:1) */
+  --card-background: #26231D; /* same warm as --tile-background, so what sits inside a tile (the wish list table, modals) reads as part of it. Was the sage layer-01 #222A26, which made the table rows a cool block on the warm tile */
+  --table-row-background: #322E26; /* data table rows: the tile's warm hue, one step further from the page (lighter here; darker in light, where the page is white), so the rows stand off the tile instead of blending into it */
+  --card-hover-background: #3D3830; /* table row hover: same hue, one step lighter again */
+  --tile-background: #26231D; /* warm, not the sage --card-background: lifted above the page (#100F0B) and the chrome (#191813) in the same warm hue family */
+  --tile-hover-background: #312D25; /* warm hover for clickable tiles, so hovering does not flash the sage --cds-layer-hover-01 */
+  --tile-shadow-color: #1C544A; /* the brand green moved here from the tile fill; the same green as --cds-button-primary */
+  --card-heading: #8CC4B6; /* lightened brand green: 7.97:1 on --card-background (#26231D); #1C544A would fail */
 
   /* Text */
   --cds-text-primary: #F9F9F9;

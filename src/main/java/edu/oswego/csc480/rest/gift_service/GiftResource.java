@@ -94,7 +94,8 @@ public class GiftResource {
     @POST
     public Response postNewGiftToPerson(@PathParam("pid") Integer pid, Gift gift){
         log.info("User {} attempts to create a gift for person {}.", uid, pid);
-        if (gift==null || gift.getName().isBlank() || gift.getType().isBlank() || gift.getStatus() == null || gift.getStatus() == null){
+        if (gift==null || gift.getName() == null || gift.getName().isBlank()
+                || gift.getType() == null || gift.getType().isBlank() || gift.getStatus() == null){
             log.info("Received invalid gift creation request. uid: {}, pid: {}.", uid, pid);
             return Response.status(Status.BAD_REQUEST).build();
         }
@@ -161,6 +162,10 @@ public class GiftResource {
         if (person != null && currentGift != null){
             gift.setPerson(currentGift.getPerson());
             gift.setId(currentGift.getId());
+            // PUT replaces the gift, so keep the stored price when a caller leaves it out.
+            if (gift.getPrice() == null) {
+                gift.setPrice(currentGift.getPrice());
+            }
             person.getGifts().remove(currentGift);
             person.getGifts().add(gift);
             uRepo.save(user.get());
