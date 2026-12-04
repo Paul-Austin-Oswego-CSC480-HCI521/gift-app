@@ -19,7 +19,7 @@
     * [Managing People](#managing-people)   
     * [Viewing a Person's Profile](#viewing-a-persons-profile)   
     * [Adding a Gift](#adding-a-gift)   
-    * [Upcoming Dates](#upcoming-dates)   
+    * [All Gifts](#all-gifts)   
   * [For Gift Receivers](#for-gift-receivers)   
     * [My Wish List](#my-wish-list)   
     * [Your Gift Preferences](#your-gift-preferences)   
@@ -91,7 +91,7 @@ Your session is kept for the current browser tab. Closing the tab signs you out.
 
 ## **For Gift Givers**
 
-After you log in, the side menu takes you between **Dashboard**, **My Wish List**, **People** and **Upcoming Dates**. Use **Log out** (top right) when you are done.
+After you log in, the side menu takes you between **Dashboard**, **My Wish List**, **People** and **All Gifts**. Use **Log out** (top right) when you are done.
 
 ### **Your Dashboard**
 
@@ -99,7 +99,7 @@ The Dashboard opens with a **Welcome\!** message and three summaries:
 
 - **People** — the people you are tracking  
 - **Gifts to Buy** — gifts you still need to purchase, with their dates  
-- **Upcoming Dates** — occasions coming up soon
+- **All Gifts** — occasions coming up soon
 
 Quick actions on the Dashboard: **Add Person**, **Add Gift** and **Add Date** open the matching page. Each summary also has a **View all** link and an arrow on each row that opens that person, gift or date.
 
@@ -149,9 +149,9 @@ Click **Add Gift** on the Dashboard. In the **Add Gift** window:
 
 Click **Add gift** to save. Gifts marked *Need to buy* show under **Gifts to Buy** on your Dashboard.
 
-### **Upcoming Dates**
+### **All Gifts**
 
-**Upcoming Dates** lists the occasions you are planning gifts for. Three summary tiles sit at the top:
+**All Gifts** lists the occasions you are planning gifts for. Three summary tiles sit at the top:
 
 | Summary tile | What it tells you |
 | :---- | :---- |
@@ -159,7 +159,7 @@ Click **Add gift** to save. Gifts marked *Need to buy* show under **Gifts to Buy
 | **Gifts still to buy** | How many gifts are not yet purchased |
 | **Dates with no gift planned** | Dates that still need a gift idea |
 
-Each tile has a link (**View dates**, **Go to gifts**, **Plan gifts**). Below the tiles, each date shows the days remaining, the person, the date, and a status such as **Not purchased**. Use **Search dates or people** to narrow the list.
+The **Dates in next 30 days** tile has a **View dates** link. Below the tiles, each date shows the days remaining, the person, the date, and a status such as **Not purchased**. Use **Search dates or people** to narrow the list.
 
 ## **For Gift Receivers**
 
@@ -186,7 +186,7 @@ If preferences cannot be saved or loaded, click **Retry loading**.
 
 ## **Notifications & Reminders**
 
-Gift App does not send notifications or reminders yet. Upcoming dates and gifts still to buy are shown on your **Dashboard** and **Upcoming Dates** page.
+Gift App does not send notifications or reminders yet. Upcoming dates and gifts still to buy are shown on your **Dashboard** and **All Gifts** page.
 
 ## **Data & Privacy**
 
