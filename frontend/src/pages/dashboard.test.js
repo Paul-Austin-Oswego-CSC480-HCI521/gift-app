@@ -1,5 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { modalRoot, ResizeObserverStub } from "../../test/modal.js";
 import { deferred, httpError, loadPage, settle } from "./page-test-helpers.js";
+
+beforeAll(() => vi.stubGlobal("ResizeObserver", ResizeObserverStub));
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -28,7 +31,8 @@ function fakeApi(onPut) {
 async function openPage(api) {
   await loadPage("./dashboard.js", {
     apiFetch: api.apiFetch,
-    bodyHtml: '<gift-dashboard></gift-dashboard><div id="add-gift-modal"></div>',
+    bodyHtml: '<gift-dashboard></gift-dashboard><gift-add-gift-modal id="add-gift-modal"></gift-add-gift-modal>'
+      + '<gift-add-person-modal id="add-person-modal"></gift-add-person-modal>',
   });
   const dashboard = document.querySelector("gift-dashboard");
   await vi.waitFor(() => expect(dashboard.user).not.toBeNull());
@@ -125,13 +129,88 @@ describe("dashboard gift checkbox", () => {
   });
 });
 
-describe("dashboard quick actions", () => {
-  it("opens the People page with the add form requested", async () => {
-    const assign = vi.fn();
-    const dashboard = await openPage(fakeApi(() => {}));
-    vi.stubGlobal("location", { assign });
-    dashboard.dispatchEvent(new CustomEvent("add-person"));
-    expect(assign).toHaveBeenCalledWith("/people?add=1");
-    vi.unstubAllGlobals();
+describe("dashboard add dialogs", () => {
+  // GET returns the user; POST goes through `onPost`.
+  function addApi(onPost) {
+    const state = { posts: [], gets: 0 };
+    const apiFetch = vi.fn(async (path, options = {}) => {
+      if (options.method === "POST") {
+        state.posts.push({ path, body: JSON.parse(options.body) });
+        return onPost();
+      }
+      state.gets += 1;
+      return { fullName: "Test User", people: [{ id: 1, fullName: "Alex", gifts: [] }] };
+    });
+    return { state, apiFetch };
+  }
+
+  const person = { firstName: "Grace", lastName: "Hopper", email: "" };
+  const gift = { personId: "1", gift: { name: "Lego" } };
+  const send = (el, name, detail) => el.dispatchEvent(new CustomEvent(name, { detail }));
+
+  async function openDialog(api, event, id) {
+    const dashboard = await openPage(api);
+    send(dashboard, event);
+    const modal = document.getElementById(id);
+    await modal.updateComplete;
+    return { dashboard, modal };
+  }
+
+  it("opens Add Person on the dashboard, saves, closes, reloads and confirms", async () => {
+    const api = addApi(() => ({ id: 2 }));
+    const { dashboard, modal } = await openDialog(api, "add-person", "add-person-modal");
+    expect(modal.open).toBe(true);
+    const getsBefore = api.state.gets;
+
+    send(modal, "person-submit", person);
+    await vi.waitFor(() => expect(dashboard.success).toBe("Grace Hopper was added."));
+
+    expect(modal.open).toBe(false);
+    expect(api.state.gets).toBe(getsBefore + 1);
+    expect(api.state.posts).toEqual([
+      { path: "/user/1/person", body: { firstName: "Grace", lastName: "Hopper", email: null, fullName: "Grace Hopper" } },
+    ]);
+  });
+
+  it("opens Add Gift, saves to the chosen person, closes and reloads", async () => {
+    const api = addApi(() => ({ id: 2 }));
+    const { modal } = await openDialog(api, "add-gift", "add-gift-modal");
+    expect(modal.people).toHaveLength(1);
+    const getsBefore = api.state.gets;
+
+    send(modal, "gift-submit", gift);
+    await vi.waitFor(() => expect(api.state.gets).toBe(getsBefore + 1));
+
+    expect(modal.open).toBe(false);
+    expect(api.state.posts).toEqual([{ path: "/user/1/gift/person/1", body: { name: "Lego" } }]);
+  });
+
+  it("sends one request while a save is pending", async () => {
+    const pending = deferred();
+    const api = addApi(() => pending.promise);
+    const { modal } = await openDialog(api, "add-gift", "add-gift-modal");
+
+    send(modal, "gift-submit", gift);
+    send(modal, "gift-submit", gift);
+    await settle();
+    expect(api.state.posts).toHaveLength(1);
+    expect(modal.saving).toBe(true);
+
+    pending.resolve({ id: 2 });
+    await vi.waitFor(() => expect(modal.saving).toBe(false));
+  });
+
+  it("keeps the dialog open with the reason when a save fails", async () => {
+    const api = addApi(() => { throw httpError(500); });
+    const { dashboard, modal } = await openDialog(api, "add-person", "add-person-modal");
+
+    send(modal, "person-submit", person);
+    await vi.waitFor(() => expect(modal.error).toContain("Could not add Grace Hopper"));
+    await modal.updateComplete;
+
+    expect(modal.open).toBe(true);
+    expect(modal.saving).toBe(false);
+    expect(dashboard.success).toBe("");
+    expect(modalRoot(modal)).not.toBeNull();
   });
 });
