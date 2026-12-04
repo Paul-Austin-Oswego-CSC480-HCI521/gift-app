@@ -55,22 +55,37 @@ These are the JAX-RS resources in the backend (all JSON in and out); see the cla
 | `/auth/login` | POST | Email/password login. Public. |
 | `/auth/signup` | POST | Create an account and sign in (cookie pending, see Auth above). Public. |
 | `/auth/logout` | POST | Clear the login cookie. Public. |
-| `/user`, `/user/{id}` | `/user`: GET; `/user/{id}`: GET, PUT, DELETE | Users. Accounts are created through `/auth/signup`, not `POST /user`. |
+| `/user/{id}` | GET, PUT, DELETE | Users. Accounts are created through `/auth/signup`, which strips spaces around the email. There is no endpoint that lists users. `PUT` changes only `firstName`, `surname`, `email` and `username`, and only those sent. |
 | `/user/{uid}/preferences` | GET, POST, PUT, DELETE | The user's own preferences (a `UserAttribute` record: sizes, favorites, likes and dislikes). The frontend treats it as one record per user and there is no `{aid}` in the path, but the database does not enforce that (see the backend tickets). |
-| `/user/{uid}/wished_items[/{wid}]` | `/wished_items`: GET, POST; `/wished_items/{wid}`: PUT, DELETE | The user's wishlist items (`giftName`, `value`) |
-| `/user/{uid}/person[/{pid}]` | GET, POST, PUT, DELETE | People the user gives gifts to |
+| `/user/{uid}/wished_items[/{wid}]` | `/wished_items`: GET, POST; `/wished_items/{wid}`: PUT, DELETE | The user's wishlist items (`giftName`, `value`, `priority`, `status: { stage }`). `PUT` replaces the item, so send every field. |
+| `/user/{uid}/person[/{pid}]` | GET, POST, PUT, DELETE | People the user gives gifts to. `POST` needs a non-blank `firstName` and `lastName`, otherwise 400. |
 | `/user/{uid}/person/{pid}/attributes[/{aid}]` | `/attributes`: GET, POST; `/attributes/{aid}`: PUT, DELETE | A person's attributes |
-| `/user/{uid}/gift[/{gid}]`, `/user/{uid}/gift/person/{pid}` | `/gift`: GET, DELETE (all); `/gift/{gid}`: GET, PUT, DELETE; `/gift/person/{pid}`: GET, POST, DELETE | Gifts, directly or per person. Gifts are created per person with `POST /gift/person/{pid}`. |
+| `/user/{uid}/gift[/{gid}]`, `/user/{uid}/gift/person/{pid}` | `/gift`: GET, DELETE (all); `/gift/{gid}`: GET, PUT, DELETE; `/gift/person/{pid}`: GET, POST, DELETE | Gifts, directly or per person. Gifts are created per person with `POST /gift/person/{pid}`. `POST` needs a non-blank `name` and `type` and a `status`, otherwise 400. A gift has an optional `price` (number), which `PUT` keeps when it is left out. A gift has no `priority` field yet (wishlist items do). |
 | `/user/{uid}/gift/{gid}/status` | GET, POST, PUT | A gift's status (no DELETE) |
 | `/user/{uid}/gift/{gid}/occasion` | GET, POST, PUT, DELETE | A gift's occasion |
 
 The `/db` development endpoint exists only in local builds; the production image removes it.
+
+## Safe retries (`Idempotency-Key`)
+
+A `POST` under `/user/...` may carry an `Idempotency-Key` header (up to 128 characters). The backend
+(`IdempotencyFilter`) runs it once per user, path and key:
+
+- a repeat after success returns the first status and body again and creates nothing;
+- a repeat while the first is still running returns `409`;
+- a failed request is forgotten, so it can be retried.
+
+The client must use a new key when the body changes. `src/api/idempotency.js` (`postOnce`) does this,
+and all person, gift and wish list creates go through it. Keys are kept in server memory for 10
+minutes, so protection does not survive a backend restart or redeploy, a page reload (the page forgets
+its key), or more than one server instance.
 
 ## Request/response shape
 
 - JSON in, JSON out.
 - Login errors use `{ "message": "..." }` with a real HTTP status. Other resources do not yet share one error shape; prefer the HTTP status code and treat bodies as optional until Backend standardizes this.
 - Resource shapes (gift, person, user, and so on) come from the entity classes and the database schema ([ADR: Database](../../../../wiki/ADR-Database)), which is Backend's call in coordination with Requirements.
+- The UI shows a status as `Wanted` or `Received`; `src/api/gift-status.js` translates to and from the backend's `stage` (`updated` or `purchased`).
 - Pages and the wishlist API (`src/api/wishlist.js`) read the signed-in user's ID from `getUserId()` in `src/auth/token-store.js`, which login and signup fill from the `userId` in the response.
 
 ## Questions / coordination
