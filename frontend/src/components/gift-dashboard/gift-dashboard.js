@@ -228,7 +228,7 @@ export class GiftDashboard extends LitElement {
           @add-click=${() => this._emit("add-gift")}
           ?disabled=${this.loading}
         >
-          ${iconLoader(ShoppingCartPictogram, { slot: "icon", width: 32, height: 32, "aria-hidden": "true" })}
+          ${iconLoader(ShoppingCartPictogram, { slot: "icon", width: 32, height: 32, "aria-hidden": "true" , fill: "white"})}
           ${toBuy.slice(0, MAX_ROWS).map(
             (g, i) => html`
               <dashboard-row
@@ -258,7 +258,7 @@ export class GiftDashboard extends LitElement {
           @add-click=${() => this._emit("add-date")}
           ?disabled=${this.loading}
         >
-          ${iconLoader(GiftPictogram, { slot: "icon", width: 32, height: 32, "aria-hidden": "true" })}
+          ${iconLoader(GiftPictogram, { slot: "icon", width: 32, height: 32, "aria-hidden": "true" , fill: "white"})}
           ${dates.slice(0, MAX_ROWS).map(
             (d, i) => html`
               <dashboard-row
