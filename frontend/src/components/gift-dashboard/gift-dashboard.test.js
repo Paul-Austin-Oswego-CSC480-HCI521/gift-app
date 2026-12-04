@@ -69,7 +69,7 @@ describe("gift-dashboard", () => {
     expect(list.map((c) => c.total)).toEqual([2, 1, 1]);
   });
 
-  it("lists people, gifts to buy and upcoming dates as rows", async () => {
+  it("lists people, gifts to buy and all gifts as rows", async () => {
     const [people, gifts, dates] = cards(await renderDashboard({ user }));
     expect(rowHeadings(people)).toEqual(["Alex Rivera", "Sam Patel"]);
     expect(rowHeadings(gifts)).toEqual(["Coffee set"]);
