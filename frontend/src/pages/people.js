@@ -1,7 +1,7 @@
 // People page: loads the signed-in user's people into <gift-people> and saves new ones.
 import "../app/boot-authed.js";
 import { apiFetch } from "../api/client.js";
-import { postOnce } from "../api/idempotency.js";
+import { createPerson } from "../api/people.js";
 import "../components/gift-people/gift-people.js";
 import {
   getUserId,
@@ -41,17 +41,12 @@ async function addPerson(event) {
   if (saveInFlight) return;
   saveInFlight = true;
   peoplePage.saving = true;
-  peoplePage.error = "";
+  peoplePage.saveError = "";
   peoplePage.success = "";
 
   let saved = false;
   try {
-    await postOnce(`/user/${encodeURIComponent(getUserId())}/person`, {
-      firstName,
-      lastName,
-      email: email?.trim() || null,
-      fullName: `${firstName} ${lastName}`,
-    });
+    await createPerson({ firstName, lastName, email });
     saved = true;
   } catch (error) {
     if (error.status === 401) {
@@ -60,8 +55,8 @@ async function addPerson(event) {
       return;
     }
 
-    // Keep the form (and the existing cards) so the user can retry.
-    peoplePage.error = `Could not add ${firstName} ${lastName}: ${error.message}`;
+    // Keep the dialog open (and the existing cards) so the user can retry.
+    peoplePage.saveError = `Could not add ${firstName} ${lastName}: ${error.message}`;
   } finally {
     saveInFlight = false;
     peoplePage.saving = false;
@@ -74,21 +69,9 @@ async function addPerson(event) {
   }
 }
 
-peoplePage.addEventListener("add-person", addPerson);
+peoplePage.addEventListener("person-submit", addPerson);
 peoplePage.addEventListener("people-reload", loadPeople);
 
-function openFormIfRequested() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("add") !== "1") return;
-
-  peoplePage.openForm();
-
-  // Remove the param so a refresh doesn't reopen the form.
-  params.delete("add");
-  const query = params.toString();
-  history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
-}
-
 if (getUserId()) {
-  loadPeople().then(openFormIfRequested);
+  loadPeople();
 }

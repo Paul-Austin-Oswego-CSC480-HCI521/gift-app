@@ -1,13 +1,21 @@
 
 import { LitElement, html, css, nothing } from "lit";
 import "@carbon/web-components/es/components/button/index.js";
-import "@carbon/web-components/es/components/modal/index.js";
 import "@carbon/web-components/es/components/link/index.js";
 import "@carbon/web-components/es/components/notification/index.js";
 import "../gift-wishlist-table/gift-wishlist-table.js";
+import "../shared/gift-modal/gift-modal.js";
 import { pageContentStyles } from "../../styles/page-content.js";
 import { notificationTheme } from "../../styles/notification-theme.js";
 import { toStatusLabel } from "../../api/gift-status.js";
+
+const deleteTestIds = {
+  dialog: "people-profile-delete-modal",
+  form: "people-profile-delete-form",
+  submit: "people-profile-delete-confirm-button",
+  cancel: "people-profile-delete-cancel-button",
+  close: "people-profile-delete-close-button",
+};
 
 const normalize = (value) =>
   String(value ?? "")
@@ -252,28 +260,20 @@ export class GiftingPeopleProfile extends LitElement {
 
   _renderDeleteDialog() {
     if (!this._confirmingDelete) return nothing;
+    const fields = html`
+      <p>This also deletes every gift on their list. It cannot be undone.</p>
+      <div aria-live="polite">
+        ${this.deleteError ? html`<cds-inline-notification open role="group" hide-close-button
+          data-testid="people-profile-delete-error" kind="error" title="Not deleted"
+          subtitle=${this.deleteError}></cds-inline-notification>` : nothing}
+      </div>
+    `;
     return html`
-      <cds-modal open data-testid="people-profile-delete-modal" aria-label="Delete person"
-        ?prevent-close=${this.deleting} @cds-modal-closed=${() => this.closeDeleteDialog()}>
-        <cds-modal-header>
-          <cds-modal-close-button ?disabled=${this.deleting}></cds-modal-close-button>
-          <cds-modal-heading>Delete ${this.personName}?</cds-modal-heading>
-        </cds-modal-header>
-        <cds-modal-body>
-          <p>This also deletes every gift on their list. It cannot be undone.</p>
-          <div class="live-region" aria-live="polite">
-            ${this.deleteError ? html`<cds-inline-notification open role="group" hide-close-button
-              data-testid="people-profile-delete-error" kind="error" title="Not deleted"
-              subtitle=${this.deleteError}></cds-inline-notification>` : nothing}
-          </div>
-        </cds-modal-body>
-        <cds-modal-footer>
-          <cds-button data-testid="people-profile-delete-cancel-button" kind="secondary" data-modal-primary-focus
-            ?disabled=${this.deleting} @click=${() => this.closeDeleteDialog()}>Cancel</cds-button>
-          <cds-button data-testid="people-profile-delete-confirm-button" kind="danger"
-            ?disabled=${this.deleting} @click=${this._confirmDelete}>${this.deleting ? "Deleting…" : "Delete person"}</cds-button>
-        </cds-modal-footer>
-      </cds-modal>
+      <gift-modal open danger heading=${`Delete ${this.personName}?`} submit-label="Delete person"
+        saving-label="Deleting…" cancel-label="Cancel"
+        .saving=${this.deleting} .testIds=${deleteTestIds} .fields=${fields}
+        @item-submit=${(event) => { event.detail.complete(); this._confirmDelete(); }}
+        @modal-closed=${() => this.closeDeleteDialog()}></gift-modal>
     `;
   }
 

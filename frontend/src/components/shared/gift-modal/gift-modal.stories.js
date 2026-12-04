@@ -2,9 +2,13 @@ import { html } from "lit";
 import Add16 from "@carbon/icons/es/add/16.js";
 import { iconLoader } from "@carbon/web-components/es/globals/internal/icon-loader.js";
 import "@carbon/web-components/es/components/date-picker/index.js";
+import "@carbon/web-components/es/components/dropdown/index.js";
 import "@carbon/web-components/es/components/link/index.js";
+import "@carbon/web-components/es/components/radio-button/index.js";
+import "@carbon/web-components/es/components/text-input/index.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
-import { nativeInput } from "../../../../stories/helpers/shadow.js";
+import { carbonRadioAriaReadonly } from "../../../../stories/helpers/a11y.js";
+import { clickButton, nativeInput, renderedModal } from "../../../../stories/helpers/shadow.js";
 import "./gift-modal.js";
 
 export default {
@@ -15,51 +19,29 @@ export default {
   },
 };
 
-// Carbon's cds-radio-button renders aria-readonly="false" on its inner <input type="radio">
-// (radio-button.js in @carbon/web-components), which axe's aria-allowed-attr rule rejects.
-// It is Carbon's own markup, always "false" here, and can't be changed from outside the shadow
-// root, so only that rule is disabled, only on stories that contain the radio group.
-// Happo's "accessibility" target runs its own axe pass and ignores the a11y config above (it has
-// no per-rule setting), so these stories skip that target and keep the visual one. The Storybook
-// test runner still checks every other axe rule on them.
-const carbonRadioAriaReadonly = {
-  a11y: { config: { rules: [{ id: "aria-allowed-attr", enabled: false }] } },
-  happo: { targets: ["chrome-large"] },
-};
+const nameField = html`<cds-text-input data-modal-primary-focus name="name" label="Name" size="sm"></cds-text-input>`;
 
 export const Default = {
-  render: () => html`<gift-modal type="add-gift" open></gift-modal>`,
-  parameters: carbonRadioAriaReadonly,
+  args: { onClose: fn() },
+  argTypes: { onClose: { table: { disable: true } } },
+  render: ({ onClose }) =>
+    html`<gift-modal heading="Add Item" open .fields=${nameField} @modal-closed=${onClose}></gift-modal>`,
 };
 
-// Waits for gift-modal and the Carbon elements it rendered, then returns the pieces a user touches.
-const renderedModal = async (canvasElement) => {
-  const host = canvasElement.querySelector("gift-modal") || canvasElement.querySelector("gift-modal");
-  if (!host) {
-    throw new Error("Modal host element not found in canvas");
-  }
-  await host.updateComplete;
+const opened = async (canvasElement) => {
+  const host = canvasElement.querySelector("gift-modal");
+  return { host, ...(await renderedModal(host)) };
+};
 
-  const root = host.shadowRoot;
-  if (!root) {
-    return { host, dialog: null, named: () => null };
-  }
-
-  const allElements = [...root.querySelectorAll("*")];
-  await Promise.all(allElements.map((el) => el.updateComplete ?? Promise.resolve()));
-
-  return {
-    host,
-    dialog: root.querySelector("cds-modal"),
-    named: (name) => root.querySelector(`[name="${name}"]`),
-  };
+const expectClosed = async (host, args) => {
+  await waitFor(() => expect(host.open).toBe(false));
+  expect(args.onClose).toHaveBeenCalledTimes(1);
 };
 
 export const CloseWithX = {
-  render: Default.render,
-  parameters: carbonRadioAriaReadonly,
-  play: async ({ canvasElement, step }) => {
-    const { host, dialog } = await renderedModal(canvasElement);
+  ...Default,
+  play: async ({ args, canvasElement, step }) => {
+    const { host, dialog } = await opened(canvasElement);
     await step("Modal starts open", async () => {
       expect(host.open).toBe(true);
       expect(dialog.open).toBe(true);
@@ -69,76 +51,62 @@ export const CloseWithX = {
       await closeButton.updateComplete;
       await userEvent.click(closeButton);
     });
-    await step("gift-modal sets open to false", async () => {
-      await waitFor(() => expect(host.open).toBe(false));
+    await step("gift-modal closes and tells the caller", async () => {
+      await expectClosed(host, args);
       expect(dialog.open).toBe(false);
     });
   },
 };
 
 export const CloseWithEscape = {
-  render: Default.render,
-  parameters: carbonRadioAriaReadonly,
-  play: async ({ canvasElement, step }) => {
-    const { host } = await renderedModal(canvasElement);
+  ...Default,
+  play: async ({ args, canvasElement, step }) => {
+    const { host } = await opened(canvasElement);
     await step("Press Escape", async () => {
       await userEvent.keyboard("{Escape}");
     });
-    await step("gift-modal sets open to false", async () => {
-      await waitFor(() => expect(host.open).toBe(false));
-    });
+    await step("gift-modal closes and tells the caller", () => expectClosed(host, args));
   },
 };
 
-export const FillInGift = {
-  render: () => html`
-    <gift-modal
-      open
-      .people=${[{ id: "example-person", fullName: "Example Recipient" }]}
-    ></gift-modal>
-  `,
-  parameters: carbonRadioAriaReadonly,
-  play: async ({ canvasElement, step }) => {
-    const { host, dialog, named } = await renderedModal(canvasElement);
-
-    await step("Type a gift name", async () => {
-      const field = await nativeInput(named("gift-name"));
-      await userEvent.type(field, "Lego set");
-      await waitFor(() => expect(field).toHaveValue("Lego set"));
-    });
-
-    await step("Choose a recipient", async () => {
-      const dropdown = named("person-id");
-      await userEvent.click(dropdown.shadowRoot.querySelector("[part='trigger-button']") ?? dropdown);
-
-      const item = dropdown.querySelector("cds-dropdown-item");
-      await waitFor(() => expect(dropdown.open).toBe(true));
-
-      await userEvent.click(item);
-
-      await waitFor(() => expect(dropdown.value).toBe("example-person"));
-    });
-
-    await step("Switch status to Purchased", async () => {
-      const radios = [...named("status").querySelectorAll("cds-radio-button")];
-      const purchased = radios.find((radio) => radio.value === "purchased");
-      await purchased.updateComplete;
-      await userEvent.click(purchased);
-      await waitFor(() => expect(named("status").value).toBe("purchased"));
-    });
-
-    await step("Modal stays open", async () => {
-      expect(host.open).toBe(true);
-      expect(dialog.open).toBe(true);
-    });
+export const CloseWithCancel = {
+  args: { onClose: fn() },
+  argTypes: Default.argTypes,
+  render: ({ onClose }) =>
+    html`<gift-modal heading="Edit item" submit-label="Save item" cancel-label="Cancel" hide-icon open
+      .fields=${nameField} @modal-closed=${onClose}></gift-modal>`,
+  play: async ({ args, canvasElement, step }) => {
+    const { host, testid } = await opened(canvasElement);
+    await step("Click Cancel", () => clickButton(testid("gift-modal-cancel-button")));
+    await step("gift-modal closes and tells the caller", () => expectClosed(host, args));
   },
 };
 
-export const AddGiftModal = {
+export const Saving = {
+  render: () =>
+    html`<gift-modal heading="Edit item" submit-label="Save item" saving-label="Saving…" cancel-label="Cancel"
+      hide-icon saving open .fields=${nameField}></gift-modal>`,
+  // Carbon's disabled button text is exempt from contrast rules (WCAG 1.4.3).
+  parameters: { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } },
+  play: async ({ canvasElement }) => {
+    const { dialog, testid } = await opened(canvasElement);
+    expect(testid("gift-modal-submit-button").disabled).toBe(true);
+    expect(testid("gift-modal-cancel-button").disabled).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    expect(dialog.open).toBe(true);
+  },
+};
+
+export const DestructiveConfirmation = {
+  render: () =>
+    html`<gift-modal heading="Delete Sam Rivera?" submit-label="Delete person" cancel-label="Cancel" danger open
+      .fields=${html`<p>This also deletes every gift on their list. It cannot be undone.</p>`}></gift-modal>`,
+};
+
+export const FullForm = {
   parameters: carbonRadioAriaReadonly,
   render: () => html`
     <gift-modal
-      type="custom"
       heading="Add Gift"
       submit-label="Add gift"
       open
@@ -149,7 +117,7 @@ export const AddGiftModal = {
         <cds-link data-testid="gift-modal-example-create-list" href="#create-list" size="sm">
           Create a list ${iconLoader(Add16, { slot: "icon", "aria-hidden": "true" })}
         </cds-link>
-        <cds-text-input data-testid="gift-modal-example-name" name="gift-name" label="Gift Name" placeholder="Add Name" size="sm"></cds-text-input>
+        <cds-text-input data-testid="gift-modal-example-name" data-modal-primary-focus name="gift-name" label="Gift Name" placeholder="Add Name" size="sm"></cds-text-input>
         <cds-text-input data-testid="gift-modal-example-link" name="product-link" label="Product Link" placeholder="Insert link" size="sm" type="url"></cds-text-input>
         <cds-dropdown data-testid="gift-modal-example-recipient" name="recipient" title-text="Recipient" label="Choose recipient" size="sm">
           <cds-dropdown-item value="sam">Sam Rivera</cds-dropdown-item>
@@ -179,7 +147,6 @@ export const SubmitCustomForm = {
   argTypes: { onItemSubmit: { table: { disable: true } } },
   render: ({ onItemSubmit }) => html`
     <gift-modal
-      type="custom"
       heading="Add Person"
       submit-label="Save Person"
       open
@@ -202,7 +169,8 @@ export const SubmitCustomForm = {
     ></gift-modal>
   `,
   play: async ({ args, canvasElement, step }) => {
-    const { host, named } = await renderedModal(canvasElement);
+    const host = canvasElement.querySelector("gift-modal");
+    const { named } = await renderedModal(host);
     const name = named("full-name");
 
     await step("Fill in the supplied field", async () => {
@@ -217,7 +185,7 @@ export const SubmitCustomForm = {
     });
 
     await step("Submit the custom form", async () => {
-      await userEvent.click(host.shadowRoot.querySelector("cds-button"));
+      await clickButton(host.shadowRoot.querySelector('[data-testid="gift-modal-submit-button"]'));
       await waitFor(() => expect(args.onItemSubmit).toHaveBeenCalledTimes(1));
       const [{ detail }] = args.onItemSubmit.mock.calls[0];
       const data = new FormData(detail.form);

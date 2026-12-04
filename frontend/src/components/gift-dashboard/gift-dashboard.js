@@ -39,7 +39,7 @@ function formatDate(value) {
 // The dashboard's page content: three summary cards (People, Gifts to Buy, All Gifts).
 // It only renders what it is given (`user`, `loading`, `error`) so stories and tests need no
 // network; the page script fetches the data and listens for these events:
-//   add-person   the Add Person button was pressed
+//   add-person   the Add Person button was pressed (the page opens the Add Person dialog)
 //   add-gift     the Add Gift button was pressed
 //   add-date     the Add Date button was pressed
 //   gift-toggle  a gift checkbox changed; detail: { gift, checked }
@@ -52,6 +52,7 @@ export class GiftDashboard extends LitElement {
     // second click cannot send a second request, and dropping the id reverts the checkbox.
     pendingGiftIds: { attribute: false },
     toggleError: { type: String },
+    success: { type: String },
   };
 
   static styles = [
@@ -80,12 +81,23 @@ export class GiftDashboard extends LitElement {
     this.error = "";
     this.pendingGiftIds = [];
     this.toggleError = "";
+    this.success = "";
   }
 
   _emit(name, detail) {
     this.dispatchEvent(
       new CustomEvent(name, { bubbles: true, composed: true, detail })
     );
+  }
+
+  /** Returns focus to a card's Add button ("people" or "gifts") after its dialog closes. */
+  async focusAddButton(card) {
+    await this.updateComplete;
+    const host = this.renderRoot.querySelector(`[data-testid="dashboard-${card}-card"]`);
+    await host?.updateComplete;
+    const button = host?.shadowRoot.querySelector("cds-button");
+    await button?.updateComplete;
+    button?.focus();
   }
 
   // All three cards come from user.people[].gifts[]
@@ -139,6 +151,20 @@ export class GiftDashboard extends LitElement {
             hide-close-button
           ></cds-inline-notification>`
         : nothing}
+
+      <div class="live-region" aria-live="polite" data-testid="dashboard-live-region">
+        ${this.success
+          ? html`<cds-inline-notification
+              open
+              role="group"
+              data-testid="dashboard-success-banner" aria-label="Close notification"
+              kind="success"
+              title="Success"
+              subtitle=${this.success}
+              @cds-notification-closed=${() => { this.success = ""; this.focusAddButton("people"); }}
+            ></cds-inline-notification>`
+          : nothing}
+      </div>
 
       ${this.toggleError
         ? html`<cds-inline-notification

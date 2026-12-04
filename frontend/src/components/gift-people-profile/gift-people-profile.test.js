@@ -1,6 +1,7 @@
 
 import { describe, it, expect, afterEach, beforeAll, vi } from "vitest";
 import "./gift-people-profile.js";
+import { modalRendered, modalRoot } from "../../../test/modal.js";
 
 // jsdom does not implement ResizeObserver, which Carbon's modal body uses.
 beforeAll(() => vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }));
@@ -103,9 +104,9 @@ describe("gift-people-profile gifts, errors and delete", () => {
       ["Received", 12],
     ]);
     table._edit();
-    await table.updateComplete;
-    expect(table.shadowRoot.querySelector('[data-testid="wishlist-editor-priority-select"]').getAttribute("label-text")).toBe("Priority (preview)");
-    expect(table.shadowRoot.querySelector(".note").textContent).toContain("not saved");
+    await modalRendered(table);
+    expect(modalRoot(table).querySelector('[data-testid="wishlist-editor-priority-select"]').getAttribute("label-text")).toBe("Priority (preview)");
+    expect(modalRoot(table).querySelector(".note").textContent).toContain("not saved");
   });
 
   it("keeps the loaded person on screen and announces a later error", async () => {
@@ -123,12 +124,12 @@ describe("gift-people-profile gifts, errors and delete", () => {
     let deletes = 0;
     el.addEventListener("person-delete", () => { deletes += 1; });
     el.shadowRoot.querySelector('[data-testid="people-profile-delete-button"]').dispatchEvent(new MouseEvent("click"));
-    await el.updateComplete;
-    const modal = el.shadowRoot.querySelector('[data-testid="people-profile-delete-modal"]');
-    expect(modal.textContent).toContain("Delete Vanessa Maike?");
+    await modalRendered(el);
+    const modal = modalRoot(el).querySelector('[data-testid="people-profile-delete-modal"]');
+    expect(modal).toHaveAttribute("aria-label", "Delete Vanessa Maike?");
     expect(modal.textContent).toContain("deletes every gift");
     expect(deletes).toBe(0);
-    el.shadowRoot.querySelector('[data-testid="people-profile-delete-confirm-button"]').dispatchEvent(new MouseEvent("click"));
+    modalRoot(el).querySelector('[data-testid="people-profile-delete-confirm-button"]').dispatchEvent(new MouseEvent("click"));
     expect(deletes).toBe(1);
   });
 });

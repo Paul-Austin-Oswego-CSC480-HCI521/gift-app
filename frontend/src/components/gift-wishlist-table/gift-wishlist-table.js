@@ -4,7 +4,7 @@ import "@carbon/web-components/es/components/search/index.js";
 import "@carbon/web-components/es/components/pagination/index.js";
 import "@carbon/web-components/es/components/button/index.js";
 import "../gift-tile/gift-tile.js";
-import "@carbon/web-components/es/components/modal/index.js";
+import "../shared/gift-modal/gift-modal.js";
 import "@carbon/web-components/es/components/text-input/index.js";
 import "@carbon/web-components/es/components/select/index.js";
 import "@carbon/web-components/es/components/checkbox/index.js";
@@ -15,6 +15,10 @@ import "@carbon/web-components/es/components/notification/index.js";
 export const itemDefaults = { priority: "Medium", status: "Wanted", added: "" };
 const priorities = ["High", "Medium", "Low"];
 const statuses = ["Wanted", "Received"];
+const editorTestIds = {
+  dialog: "wishlist-editor-modal", form: "wishlist-editor-form", submit: "wishlist-editor-save-button",
+  cancel: "wishlist-editor-cancel-button", close: "wishlist-editor-close-button",
+};
 
 export class WishlistTable extends LitElement {
   static properties = {
@@ -31,7 +35,7 @@ export class WishlistTable extends LitElement {
     /* Figma List background pads 24/48/16/48; cds-tile already supplies 16 on every side. */
     .card { padding: var(--cds-spacing-03, 0.5rem) var(--cds-spacing-07, 2rem) 0; }
     gift-tile { max-inline-size: none; } /* the table needs the full width, not the tile's card width */
-    gift-tile, cds-modal { --cds-layer: var(--card-background); --cds-layer-01: var(--card-background); }
+    gift-tile { --cds-layer: var(--card-background); --cds-layer-01: var(--card-background); }
     h2 { margin: 0 0 var(--cds-spacing-05, 1rem); font-family: var(--font-family-heading); font-size: var(--cds-heading-03-font-size, 1.25rem); }
     .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-spacing-04, 0.75rem); margin-bottom: var(--cds-spacing-05, 1rem); }
     cds-search { flex: 1; min-width: min(12rem, 100%); }
@@ -43,8 +47,6 @@ export class WishlistTable extends LitElement {
     .filter { padding: var(--cds-spacing-05, 1rem); min-width: 14rem; }
     .filter p { margin-block: var(--cds-spacing-04, 0.75rem); }
     .actions { display: flex; gap: var(--cds-spacing-03, 0.5rem); margin-top: var(--cds-spacing-04, 0.75rem); }
-    .fields { display: flex; flex-direction: column; gap: var(--cds-spacing-05, 1rem); }
-    .note { color: var(--cds-text-secondary); font-size: var(--cds-helper-text-01-font-size, 0.75rem); }
     cds-inline-notification { margin-block: var(--cds-spacing-04, 0.75rem); }
   `;
   constructor() {
@@ -84,7 +86,7 @@ export class WishlistTable extends LitElement {
       value: /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(value) && Number.isFinite(Number(value)) ? "" : "Enter a non-negative price with up to two decimal places.",
     };
     const invalid = Object.keys(this._errors).find(key => this._errors[key]);
-    if (invalid) { this.renderRoot.querySelector(`[name="${invalid}"]`).focus(); return; }
+    if (invalid) { this.renderRoot.querySelector("gift-modal")?.shadowRoot.querySelector(`[name="${invalid}"]`).focus(); return; }
     this.dispatchEvent(new CustomEvent("wishlist-save", {
       detail: {
         ...this._draft, giftName, value,
@@ -112,11 +114,8 @@ export class WishlistTable extends LitElement {
   _editor() {
     if (!this._draft) return nothing;
     const title = this._draft.id != null ? "Edit item" : "Add item";
-    return html`<cds-modal open data-testid="wishlist-editor-modal" aria-label=${title}
-      ?prevent-close=${this.saving} @cds-modal-closed=${() => this.closeEditor()}>
-      <cds-modal-header><cds-modal-close-button data-testid="wishlist-editor-close-button" ?disabled=${this.saving}></cds-modal-close-button>
-        <cds-modal-heading>${title}</cds-modal-heading></cds-modal-header>
-      <cds-modal-body><div class="fields">
+    // These render inside gift-modal's shadow root, so listeners are arrow functions.
+    const fields = html`
         <cds-text-input data-testid="wishlist-editor-item-input" name="giftName" label="Item" required data-modal-primary-focus
           .value=${this._draft.giftName} ?disabled=${this.saving}
           ?invalid=${Boolean(this._errors.giftName)} invalid-text=${this._errors.giftName || ""}
@@ -134,10 +133,11 @@ export class WishlistTable extends LitElement {
           : "The added date is not saved yet. It is cleared when you leave the page."}</p>
         ${this.saveError ? html`<cds-inline-notification open data-testid="wishlist-editor-error-banner" kind="error" title="Could not save item"
           subtitle=${this.saveError} hide-close-button></cds-inline-notification>` : nothing}
-      </div></cds-modal-body>
-      <cds-modal-footer><cds-button data-testid="wishlist-editor-cancel-button" kind="secondary" ?disabled=${this.saving} @click=${() => this.closeEditor()}>Cancel</cds-button>
-        <cds-button data-testid="wishlist-editor-save-button" ?disabled=${this.saving} @click=${this._submit}>${this.saving ? "Saving…" : "Save item"}</cds-button></cds-modal-footer>
-    </cds-modal>`;
+    `;
+    return html`<gift-modal open heading=${title} submit-label="Save item" saving-label="Saving…" cancel-label="Cancel" hide-icon
+      .saving=${this.saving} .testIds=${editorTestIds} .fields=${fields}
+      @item-submit=${event => { event.detail.complete(); this._submit(); }}
+      @modal-closed=${() => this.closeEditor()}></gift-modal>`;
   }
   render() {
     const rows = this.filteredItems;

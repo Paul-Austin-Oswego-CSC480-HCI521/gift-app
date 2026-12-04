@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { modalRendered, modalRoot } from "../../test/modal.js";
 import { deferred, httpError, loadPage, settle } from "./page-test-helpers.js";
 
 // jsdom does not implement ResizeObserver, which Carbon's modal body uses.
@@ -36,7 +37,7 @@ async function openPage(api) {
   await profile.updateComplete;
   const table = profile.shadowRoot.querySelector("gift-wishlist-table");
   table._edit();
-  await table.updateComplete;
+  await modalRendered(table);
   return { profile, table };
 }
 
@@ -91,11 +92,11 @@ describe("recipient gift editor", () => {
 
     save(table);
     await settle();
-    await table.updateComplete;
+    await modalRendered(table);
 
     expect(profile.saving).toBe(true);
     expect(table.saving).toBe(true);
-    expect(table.shadowRoot.querySelector('[data-testid="wishlist-editor-save-button"]')).toHaveAttribute("disabled");
+    expect(modalRoot(table).querySelector('[data-testid="wishlist-editor-save-button"]')).toHaveAttribute("disabled");
 
     pending.resolve();
     await vi.waitFor(() => expect(table._draft).toBeNull());
@@ -128,12 +129,12 @@ describe("recipient gift editor", () => {
 
     save(table);
     await vi.waitFor(() => expect(profile.saveError).toContain("Could not add gift"));
-    await table.updateComplete;
+    await modalRendered(table);
 
     expect(profile.saving).toBe(false);
     expect(profile.saveSuccess).toBe("");
     expect(table._draft).not.toBeNull();
-    expect(table.shadowRoot.querySelector('[data-testid="wishlist-editor-error-banner"]')).not.toBeNull();
+    expect(modalRoot(table).querySelector('[data-testid="wishlist-editor-error-banner"]')).not.toBeNull();
 
     fail = false;
     save(table);
@@ -160,8 +161,8 @@ describe("deleting a person", () => {
     const profile = document.querySelector("gift-people-profile");
     await vi.waitFor(() => expect(profile.person).not.toBeNull());
     profile.openDeleteDialog();
-    await profile.updateComplete;
-    const confirm = () => profile.shadowRoot.querySelector('[data-testid="people-profile-delete-confirm-button"]').dispatchEvent(new MouseEvent("click"));
+    await modalRendered(profile);
+    const confirm = () => modalRoot(profile).querySelector('[data-testid="people-profile-delete-confirm-button"]').dispatchEvent(new MouseEvent("click"));
     return { profile, deletes, assign, confirm };
   }
 
@@ -190,9 +191,9 @@ describe("deleting a person", () => {
 
     confirm();
     await vi.waitFor(() => expect(profile.deleteError).toContain("Could not delete"));
-    await profile.updateComplete;
+    await modalRendered(profile);
     expect(profile.deleting).toBe(false);
     expect(assign).not.toHaveBeenCalled();
-    expect(profile.shadowRoot.querySelector('[data-testid="people-profile-delete-error"]')).not.toBeNull();
+    expect(modalRoot(profile).querySelector('[data-testid="people-profile-delete-error"]')).not.toBeNull();
   });
 });

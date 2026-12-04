@@ -142,4 +142,16 @@ describe("gift-dashboard", () => {
     );
     for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
   });
+
+  it("announces a success message in a polite region and clears it when dismissed", async () => {
+    const dashboard = await renderDashboard({ user });
+    const region = dashboard.shadowRoot.querySelector('[data-testid="dashboard-live-region"]');
+    expect(region).toHaveAttribute("aria-live", "polite");
+    dashboard.success = "Grace Hopper was added.";
+    await dashboard.updateComplete;
+    const banner = region.querySelector('[data-testid="dashboard-success-banner"]');
+    expect(banner).toHaveAttribute("role", "group");
+    banner.dispatchEvent(new CustomEvent("cds-notification-closed", { bubbles: true, composed: true }));
+    expect(dashboard.success).toBe("");
+  });
 });

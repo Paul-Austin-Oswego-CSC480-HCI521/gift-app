@@ -1,5 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { modalRendered, modalRoot, ResizeObserverStub } from "../../test/modal.js";
 import { deferred, httpError, loadPage, settle } from "./page-test-helpers.js";
+
+// Per test, because one test below unstubs all globals.
+beforeEach(() => vi.stubGlobal("ResizeObserver", ResizeObserverStub));
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -28,21 +32,25 @@ async function openPage(api) {
   const page = document.querySelector("gift-people");
   await vi.waitFor(() => expect(page.people).toHaveLength(1));
   page.openForm();
-  await page.updateComplete;
-  page.shadowRoot.querySelector('[name="firstName"]').value = "Grace";
-  page.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
+  await modalRendered(page);
+  modalRoot(page).querySelector('[name="firstName"]').value = "Grace";
+  modalRoot(page).querySelector('[name="lastName"]').value = "Hopper";
   return page;
 }
+
+// What a click on Save Person does. Non-bubbling: jsdom cannot run Carbon's tooltip handler.
+const submitPerson = (page) =>
+  modalRoot(page).querySelector('[data-testid="people-save-button"]').dispatchEvent(new MouseEvent("click"));
 
 const tiles = (page) => page.shadowRoot.querySelectorAll("gift-tile[type='person']");
 
 describe("people page: adding a person", () => {
-  it("saves, shows success, closes the form and refreshes the list", async () => {
+  it("saves, shows success, closes the dialog and refreshes the list", async () => {
     const api = fakeApi((state) => state.people.push(grace));
     const page = await openPage(api);
     const getsBefore = api.state.gets;
 
-    page.submitPerson(new Event("submit"));
+    submitPerson(page);
     await vi.waitFor(() => expect(page.people).toHaveLength(2));
     await page.updateComplete;
 
@@ -59,10 +67,10 @@ describe("people page: adding a person", () => {
     const api = fakeApi(() => pending.promise);
     const page = await openPage(api);
 
-    page.submitPerson(new Event("submit"));
-    page.submitPerson(new Event("submit"));
+    submitPerson(page);
+    submitPerson(page);
     // A repeated event that reaches the page directly (bypassing the component guard) is ignored too.
-    page.dispatchEvent(new CustomEvent("add-person", { detail: { firstName: "Grace", lastName: "Hopper" } }));
+    page.dispatchEvent(new CustomEvent("person-submit", { detail: { firstName: "Grace", lastName: "Hopper" } }));
     await settle();
 
     expect(api.state.posts).toBe(1);
@@ -73,7 +81,7 @@ describe("people page: adding a person", () => {
     expect(page.saving).toBe(false);
   });
 
-  it("on failure shows the error, keeps the form and cards, and allows a retry", async () => {
+  it("on failure shows the error, keeps the dialog and cards, and allows a retry", async () => {
     let fail = true;
     const api = fakeApi((state) => {
       if (fail) throw httpError(500);
@@ -81,24 +89,24 @@ describe("people page: adding a person", () => {
     });
     const page = await openPage(api);
 
-    page.submitPerson(new Event("submit"));
-    await vi.waitFor(() => expect(page.error).toContain("Could not add Grace Hopper"));
-    await page.updateComplete;
+    submitPerson(page);
+    await vi.waitFor(() => expect(page.saveError).toContain("Could not add Grace Hopper"));
+    await modalRendered(page);
 
     expect(page.saving).toBe(false);
     expect(page.showForm).toBe(true);
     expect(page.success).toBe("");
     expect(tiles(page)).toHaveLength(1);
-    expect(page.shadowRoot.querySelector('[data-testid="people-error-banner"]')).not.toBeNull();
+    expect(modalRoot(page).querySelector('[data-testid="people-form-error"]')).not.toBeNull();
 
     fail = false;
-    page.submitPerson(new Event("submit"));
+    submitPerson(page);
     await vi.waitFor(() => expect(page.people).toHaveLength(2));
     expect(api.state.posts).toBe(2);
     // The retry carries the same key, so the backend cannot create the person twice.
     const keys = api.apiFetch.mock.calls.filter(([, o]) => o?.method === "POST").map(([, o]) => o.headers["Idempotency-Key"]);
     expect(keys[1]).toBe(keys[0]);
-    expect(page.error).toBe("");
+    expect(page.saveError).toBe("");
   });
 
   it("keeps the cards and reports the error when the refresh after a save fails", async () => {
@@ -112,7 +120,7 @@ describe("people page: adding a person", () => {
     });
     const page = await openPage(api);
 
-    page.submitPerson(new Event("submit"));
+    submitPerson(page);
     await vi.waitFor(() => expect(page.error).toContain("503"));
     await page.updateComplete;
 
@@ -128,7 +136,7 @@ describe("people page: adding a person", () => {
     vi.stubGlobal("location", { ...window.location, replace });
     const page = await openPage(api);
 
-    page.submitPerson(new Event("submit"));
+    submitPerson(page);
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
     vi.unstubAllGlobals();
   });
@@ -140,10 +148,8 @@ describe("people page: RPV003 and a failed load", () => {
     const api = fakeApi(() => pending.promise);
     const page = await openPage(api);
     await page.updateComplete;
-    const button = page.shadowRoot.querySelector('[data-testid="people-save-button"]');
 
-    // Non-bubbling: jsdom cannot run Carbon's document-level tooltip handler.
-    for (let click = 0; click < 5; click += 1) button.dispatchEvent(new MouseEvent("click"));
+    for (let click = 0; click < 5; click += 1) submitPerson(page);
     await settle();
     expect(api.state.posts).toBe(1);
 

@@ -1,5 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { modalRendered, modalRoot, ResizeObserverStub } from "../../../test/modal.js";
 import "./gift-people.js";
+
+beforeAll(() => vi.stubGlobal("ResizeObserver", ResizeObserverStub));
 
 const people = [
   { firstName: "River", lastName: "Stone", fullName: "River Stone" },
@@ -110,98 +113,41 @@ describe("gift-people", () => {
     expect(el.success).toBe("");
   });
 
-  it("opens the form from the add tile and emits add-person with trimmed values", async () => {
+  it("opens the Add Person dialog from the add tile and closes it again", async () => {
     const el = await renderPeople();
+    expect(modalRoot(el)).toBeNull();
     el.shadowRoot.querySelector("gift-tile[type='add']").dispatchEvent(
       new CustomEvent("gift-tile-add", { bubbles: true, composed: true }),
     );
-    await el.updateComplete;
-    expect(el.shadowRoot.querySelector("form")).not.toBeNull();
+    await modalRendered(el);
+    expect(modalRoot(el).querySelector('[data-testid="people-add-form"]')).not.toBeNull();
 
-    el.shadowRoot.querySelector('[name="firstName"]').value = " Grace ";
-    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper ";
-    el.shadowRoot.querySelector('[name="email"]').value = " grace@example.com ";
-    let detail;
-    el.addEventListener("add-person", (event) => (detail = event.detail));
-    el.shadowRoot.querySelector("form").requestSubmit?.() ?? el.submitPerson(new Event("submit"));
-
-    expect(detail).toEqual({ firstName: "Grace", lastName: "Hopper", email: "grace@example.com" });
+    modalRoot(el).querySelector('[data-testid="people-cancel-button"]').dispatchEvent(new MouseEvent("click"));
+    await modalRendered(el);
+    expect(el.showForm).toBe(false);
+    expect(modalRoot(el)).toBeNull();
   });
 
-  it("rejects an invalid email without emitting add-person", async () => {
+  it("passes the dialog's person-submit to the page", async () => {
     const el = await renderPeople();
     el.openForm();
-    await el.updateComplete;
-    el.shadowRoot.querySelector('[name="firstName"]').value = "Grace";
-    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
-    el.shadowRoot.querySelector('[name="email"]').value = "grace@";
-    let emitted = false;
-    el.addEventListener("add-person", () => (emitted = true));
-    el.submitPerson(new Event("submit"));
-
-    expect(emitted).toBe(false);
-    expect(el.formError).toBe("Please enter a valid email address.");
-  });
-
-  it("requires both names", async () => {
-    const el = await renderPeople();
-    el.openForm();
-    await el.updateComplete;
-    let emitted = false;
-    el.addEventListener("add-person", () => (emitted = true));
-    el.submitPerson(new Event("submit"));
-
-    expect(emitted).toBe(false);
-    expect(el.formError).toBe("Please enter both first and last name.");
-  });
-
-  it("keeps the cards and the form when validation fails", async () => {
-    const el = await renderPeople();
-    el.openForm();
-    await el.updateComplete;
-    el.submitPerson(new Event("submit"));
-    await el.updateComplete;
-
-    expect(el.shadowRoot.querySelector('[data-testid="people-form-error"]')).not.toBeNull();
-    expect(el.shadowRoot.querySelector("form")).not.toBeNull();
-    expect(personTiles(el)).toHaveLength(3);
-  });
-
-  async function fillAndOpen(el) {
-    el.openForm();
-    await el.updateComplete;
-    el.shadowRoot.querySelector('[name="firstName"]').value = "Grace";
-    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
-  }
-
-  it("emits add-person once for repeated submits while a save is pending", async () => {
-    const el = await renderPeople();
-    await fillAndOpen(el);
+    await modalRendered(el);
+    modalRoot(el).querySelector('[name="firstName"]').value = "Grace";
+    modalRoot(el).querySelector('[name="lastName"]').value = "Hopper";
     const handler = vi.fn();
-    el.addEventListener("add-person", handler);
+    el.addEventListener("person-submit", handler);
+    modalRoot(el).querySelector('[data-testid="people-save-button"]').dispatchEvent(new MouseEvent("click"));
 
-    el.submitPerson(new Event("submit"));
-    el.submitPerson(new Event("submit"));
-    el.submitPerson(new Event("submit"));
-    await el.updateComplete;
-
-    expect(handler).toHaveBeenCalledTimes(1);
-    expect(el.saving).toBe(true);
-    expect(el.shadowRoot.querySelector('[data-testid="people-save-button"]')).toHaveAttribute("disabled");
-    expect(el.shadowRoot.querySelector('[data-testid="people-save-button"]')).toHaveTextContent("Saving…");
+    expect(handler).toHaveBeenCalledOnce();
   });
 
-  it("allows another submit once the save has settled", async () => {
+  it("shows a failed save inside the dialog", async () => {
     const el = await renderPeople();
-    await fillAndOpen(el);
-    const handler = vi.fn();
-    el.addEventListener("add-person", handler);
-
-    el.submitPerson(new Event("submit"));
-    el.saving = false;
-    el.submitPerson(new Event("submit"));
-
-    expect(handler).toHaveBeenCalledTimes(2);
+    el.openForm();
+    el.saveError = "Could not add Grace Hopper";
+    await modalRendered(el);
+    expect(modalRoot(el).querySelector('[data-testid="people-form-error"]'))
+      .toHaveAttribute("subtitle", "Could not add Grace Hopper");
   });
 });
 
@@ -262,25 +208,15 @@ describe("gift-people announcements, retry and Enter", () => {
   it("saves on Enter in a field, once", async () => {
     const el = await renderPeople();
     el.openForm();
-    await el.updateComplete;
-    const first = el.shadowRoot.querySelector('[name="firstName"]');
+    await modalRendered(el);
+    const first = modalRoot(el).querySelector('[name="firstName"]');
     first.value = "Grace";
-    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
+    modalRoot(el).querySelector('[name="lastName"]').value = "Hopper";
     const handler = vi.fn();
-    el.addEventListener("add-person", handler);
+    el.addEventListener("person-submit", handler);
     const enter = () => first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true }));
     enter();
     enter();
     expect(handler).toHaveBeenCalledOnce();
-  });
-});
-
-describe("gift-people sticky header", () => {
-  it("keeps the title, search and Add Person button in one sticky page header", async () => {
-    const el = await renderPeople();
-    const header = el.shadowRoot.querySelector("header.page-header");
-    expect(header.querySelector("h1")).not.toBeNull();
-    expect(header.querySelector("cds-search")).not.toBeNull();
-    expect(header.querySelector("cds-button")).not.toBeNull();
   });
 });

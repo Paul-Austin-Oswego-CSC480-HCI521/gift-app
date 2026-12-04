@@ -3,15 +3,16 @@ import "@carbon/web-components/es/components/button/index.js";
 import "@carbon/web-components/es/components/inline-loading/index.js";
 import "@carbon/web-components/es/components/notification/index.js";
 import "@carbon/web-components/es/components/search/index.js";
-import "@carbon/web-components/es/components/text-input/index.js";
 import { iconLoader } from "@carbon/web-components/es/globals/internal/icon-loader.js";
 import Add16 from "@carbon/icons/es/add/16.js";
 import "../gift-tile/gift-tile.js";
+import "../shared/gift-add-person-modal/gift-add-person-modal.js";
 import { pageContentStyles } from "../../styles/page-content.js";
 import { notificationTheme } from "../../styles/notification-theme.js";
 
 // Figma "People" frame (5:26022): title, a search + Add Person toolbar, then a wrapping grid of
-// gift-tile cards. Page padding comes from .page-main, so the host adds none.
+// gift-tile cards. Page padding comes from .page-main, so the host adds none. Add Person opens
+// gift-add-person-modal, whose `person-submit` event reaches the page script through this element.
 export class GiftPeople extends LitElement {
   static properties = {
     people: { type: Array },
@@ -19,7 +20,7 @@ export class GiftPeople extends LitElement {
     error: { type: String },
     success: { type: String },
     saving: { type: Boolean },
-    formError: { state: true },
+    saveError: { type: String },
     search: { type: String },
     showForm: { type: Boolean },
     loadFailed: { type: Boolean },
@@ -29,11 +30,6 @@ export class GiftPeople extends LitElement {
     pageContentStyles,
     notificationTheme,
     css`
-    h2 {
-      margin: 0;
-      font-family: var(--font-family-heading);
-    }
-
     .toolbar {
       display: flex;
       justify-content: space-between;
@@ -62,19 +58,6 @@ export class GiftPeople extends LitElement {
       max-inline-size: none;
     }
 
-    .form {
-      display: flex;
-      flex-direction: column;
-      gap: var(--cds-spacing-05);
-      padding: 1.25rem; /* 20px */
-      background: var(--cds-layer-01);
-    }
-
-    .form-actions {
-      display: flex;
-      gap: var(--cds-spacing-05);
-    }
-
     .message {
       margin: 0;
     }
@@ -99,7 +82,7 @@ export class GiftPeople extends LitElement {
     this.error = "";
     this.success = "";
     this.saving = false;
-    this.formError = "";
+    this.saveError = "";
     this.search = "";
     this.showForm = false;
     this.loadFailed = false;
@@ -119,17 +102,17 @@ export class GiftPeople extends LitElement {
   }
 
   openForm() {
-    this.formError = "";
+    this.saveError = "";
     this.showForm = true;
   }
 
   closeForm() {
     this.showForm = false;
-    this.formError = "";
+    this.saveError = "";
     this.focusAddButton();
   }
 
-  // Controls that disappear (the form, a dismissed banner, Retry) would otherwise drop focus on the
+  // Controls that disappear (the dialog, a dismissed banner, Retry) would otherwise drop focus on the
   // page body, so send it back to Add Person.
   async focusAddButton() {
     await this.updateComplete;
@@ -144,56 +127,6 @@ export class GiftPeople extends LitElement {
   _retry() {
     this.focusAddButton();
     this.dispatchEvent(new CustomEvent("people-reload", { bubbles: true, composed: true }));
-  }
-
-  _submitOnEnter(event) {
-    if (
-      event.key === "Enter" &&
-      !event.defaultPrevented &&
-      !event.isComposing &&
-      event.target.localName === "cds-text-input"
-    ) {
-      this.submitPerson(event);
-    }
-  }
-
-  submitPerson(event) {
-    event.preventDefault();
-    // A click on Save also submits the form, and a double click or Enter can repeat both, so ignore
-    // anything that arrives while a save is pending.
-    if (this.saving) return;
-
-    const firstName = this.renderRoot.querySelector('[name="firstName"]')?.value.trim() ?? "";
-    const lastName = this.renderRoot.querySelector('[name="lastName"]')?.value.trim() ?? "";
-    const email = this.renderRoot.querySelector('[name="email"]')?.value.trim() ?? "";
-
-    if (!firstName || !lastName) {
-      this.formError = "Please enter both first and last name.";
-      return;
-    }
-
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.formError = "Please enter a valid email address.";
-      return;
-    }
-
-    this.formError = "";
-    this.success = "";
-    // Set synchronously so a second submit in the same tick is ignored; the page script clears it
-    // when the request settles.
-    this.saving = true;
-
-    this.dispatchEvent(new CustomEvent("add-person", {
-      detail: { firstName, lastName, email },
-      bubbles: true,
-      composed: true,
-    }));
-  }
-
-  updated(changed) {
-    if (changed.has("people") && this.showForm) {
-      this.showForm = false;
-    }
   }
 
   render() {
@@ -215,25 +148,6 @@ export class GiftPeople extends LitElement {
         </cds-button>
       </div>
       </header>
-
-      ${this.showForm ? html`
-        <form class="form" data-testid="people-add-form" @submit=${this.submitPerson} @keydown=${this._submitOnEnter}>
-          <h2>Add Person</h2>
-          <cds-text-input data-testid="people-first-name-input" name="firstName" label="First Name" required></cds-text-input>
-          <cds-text-input data-testid="people-last-name-input" name="lastName" label="Last Name" required></cds-text-input>
-          <cds-text-input data-testid="people-email-input" name="email" label="Email (Optional)" type="email"></cds-text-input>
-          <div class="form-actions">
-            <cds-button data-testid="people-save-button" type="submit" button-type="submit" ?disabled=${this.saving} @click=${this.submitPerson}>${this.saving ? "Saving…" : "Save Person"}</cds-button>
-            <cds-button data-testid="people-cancel-button" kind="secondary" type="button" ?disabled=${this.saving} @click=${this.closeForm}>Cancel</cds-button>
-          </div>
-          <div class="live-region" aria-live="polite">
-            ${this.formError ? html`
-              <cds-inline-notification open role="group" data-testid="people-form-error" aria-label="Close notification" kind="error" title="Error" subtitle=${this.formError}
-                @cds-notification-closed=${() => { this.formError = ""; }}></cds-inline-notification>
-            ` : nothing}
-          </div>
-        </form>
-      ` : nothing}
 
       <div class="live-region" aria-live="polite" data-testid="people-live-region">
         ${this.error ? html`
@@ -270,6 +184,13 @@ export class GiftPeople extends LitElement {
           <p class="message" data-testid="people-empty-message">${this.search ? "No matching people found." : "No people yet. Add your first person."}</p>
         ` : nothing}
       ` : nothing}
+
+      <gift-add-person-modal
+        ?open=${this.showForm}
+        .saving=${this.saving}
+        .error=${this.saveError}
+        @modal-closed=${this.closeForm}
+      ></gift-add-person-modal>
     `;
   }
 }

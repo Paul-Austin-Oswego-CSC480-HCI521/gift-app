@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { modalRendered, modalRoot } from "../../../test/modal.js";
 import "./gift-wishlist-table.js";
 // Match the existing modal tests: jsdom does not implement ResizeObserver.
 beforeAll(() => vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }));
@@ -46,4 +47,18 @@ it("never saves an item without a priority", async () => {
   const host = await setup(); const saved = vi.fn(); host.addEventListener("wishlist-save", saved);
   host._edit(); host._draft = { ...host._draft, giftName: "Game", value: "1", priority: "" }; host._submit();
   expect(saved.mock.calls[0][0].detail.priority).toBe("Medium");
+});
+
+it("edits in the shared modal, focusing the invalid field, and Cancel closes it", async () => {
+  const host = await setup(); host._edit(host.items[0]); await modalRendered(host);
+  const root = modalRoot(host);
+  expect(root.querySelector('[data-testid="wishlist-editor-modal"]')).toHaveAttribute("aria-label", "Edit item");
+  const price = root.querySelector('[name="value"]'); const focus = vi.spyOn(price, "focus");
+  host._draft = { ...host._draft, value: "x" };
+  // Non-bubbling: jsdom cannot run Carbon's document-level tooltip handler.
+  root.querySelector('[data-testid="wishlist-editor-save-button"]').dispatchEvent(new MouseEvent("click"));
+  expect(focus).toHaveBeenCalled();
+  root.querySelector('[data-testid="wishlist-editor-cancel-button"]').dispatchEvent(new MouseEvent("click"));
+  await host.updateComplete;
+  expect(host._draft).toBeNull(); expect(modalRoot(host)).toBeNull();
 });
