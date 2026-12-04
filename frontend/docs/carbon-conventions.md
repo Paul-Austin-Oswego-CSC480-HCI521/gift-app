@@ -52,6 +52,23 @@ component imports neither a Carbon component nor another `gift-*` component, or 
 `<textarea>`, `<dialog>`, `<table>`, `<nav>` or `<a>`. The full guide, including the Carbon
 component lookup table used by AI tools, is [`../AGENTS.md`](../AGENTS.md).
 
+## Announcing status messages
+
+Screen readers often miss a notification that is inserted into the page together with its text. So
+keep a live region in the template at all times and add the notification inside it:
+
+```js
+html`<div class="live-region" aria-live="polite">
+  ${this.error ? html`<cds-inline-notification open role="group" kind="error" ...></cds-inline-notification>` : nothing}
+</div>`
+```
+
+- `role="group"` replaces Carbon's default `role="status"`, which would nest a second live region.
+- `.live-region` is styled in `src/styles/page-content.js` to take no space while empty. Do not hide
+  it with `display: none`, which stops it being announced.
+- Leave messages until the user dismisses them, and if the dismissed or closed control had focus, move
+  focus somewhere sensible.
+
 ## JavaScript, not TypeScript (for now)
 
 Per the ADR, we're starting with plain JavaScript since the team is new to JS itself. `@carbon/web-components` works fine from JS — you just don't get compile-time type checking on component props. If in doubt about a component's expected attribute values, check its `.d.ts` file in `node_modules/@carbon/web-components` or the component's page on carbondesignsystem.com.
