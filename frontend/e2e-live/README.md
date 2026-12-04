@@ -81,8 +81,8 @@ check them before sharing.
 |---|---|
 | `smoke.spec.js` | Real login reaches the dashboard. The add-a-gift step is `fixme` until a developer adds cleanup. |
 | `login.spec.js`, `login-empty.spec.js`, `login-links.spec.js` | Real login, invalid credentials, client-side required-field validation, and auth-page navigation. |
-| `dashboard.spec.js`, `dashboard-view-all.spec.js`, `log-out.spec.js` | Live dashboard, add-gift modal, page navigation, signed-out redirect, and logout. |
-| `people.spec.js`, `people-profile.spec.js` | Live people listing/search and a person's gift-list search/filter. The profile test is skipped if the account has no people. |
+| `dashboard.spec.js`, `dashboard-view-all.spec.js`, `log-out.spec.js` | Live dashboard, opening and closing the Add Gift and Add Person dialogs (nothing is saved), page navigation, signed-out redirect, and logout. |
+| `people.spec.js`, `people-profile.spec.js` | Live people listing/search, a person's gift-list search/filter, and opening then cancelling the Add Person, gift editor and delete dialogs. Nothing is saved or deleted. The profile tests are skipped if the account has no people. |
 | `all-gifts.spec.js` | All gifts dates and metrics from the live account, including its empty state. |
 | `auth-cookie.spec.js` | The cookie contract (#160): where the token lives, cookie-only requests, reload, another user's data (403), missing or stale cookie, logout, and sign-up. The sign-up test creates a throwaway account and deletes it. `cookie-contract.js` holds its shared checks. |
 | `signed-out.spec.js` | Protected pages redirect signed-out visitors to login. |

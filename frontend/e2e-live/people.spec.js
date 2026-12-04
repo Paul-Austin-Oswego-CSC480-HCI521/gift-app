@@ -39,4 +39,15 @@ test.describe("live people", () => {
       );
     }
   });
+
+  // Read-only: the dialog is opened and cancelled, never saved.
+  test("opens the Add Person dialog and cancels it", async ({ page }) => {
+    await loginWithLiveCredentials(page);
+    await page.goto("/people");
+    await page.getByTestId("people-add-button").click();
+
+    await expect(page.getByRole("dialog", { name: "Add Person" })).toBeVisible();
+    await page.getByTestId("people-cancel-button").click();
+    await expect(page.getByTestId("people-add-modal")).toHaveCount(0);
+  });
 });

@@ -28,4 +28,25 @@ test.describe("live dashboard", () => {
 
     await expect(page.getByTestId("gift-modal-name-input")).toBeVisible();
   });
+
+  // Read-only: the dialogs are opened and closed, never submitted.
+  test("closes the add-gift modal without saving", async ({ page }) => {
+    await loginWithLiveCredentials(page);
+    await expect(page.getByTestId("dashboard-loading").locator("cds-inline-loading")).toHaveCount(0);
+    await page.getByTestId("dashboard-gifts-add-button").click();
+    await page.getByTestId("gift-modal-close-button").click();
+
+    await expect(page.getByTestId("gift-modal-dialog")).toHaveCount(0);
+  });
+
+  test("opens Add Person on the dashboard and cancels it", async ({ page }) => {
+    await loginWithLiveCredentials(page);
+    await expect(page.getByTestId("dashboard-loading").locator("cds-inline-loading")).toHaveCount(0);
+    await page.getByTestId("dashboard-people-add-button").click();
+
+    await expect(page.getByTestId("people-first-name-input")).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.getByTestId("people-cancel-button").click();
+    await expect(page.getByTestId("people-add-modal")).toHaveCount(0);
+  });
 });
