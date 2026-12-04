@@ -19,12 +19,11 @@ message, and redirect, plus real routing. They use the fake server.
 | A 401 redirects to the login page on every page | Page scripts call `clearAccessToken()` and redirect. No unit test or story runs that. (QA's guide covers sign-in redirects as user flows, so only add this if you want a per-page check.) | `session-expired`, `people-expired`, `all-gifts-expired`, `preferences-expired` |
 | Create account: a 409 shows "An account with those details already exists." | `create-account.js` maps the status to this text. The form stories only pass `errorMessage` in. | `signup-conflict` |
 | Person profile: a missing person shows the error and back link, a bad id shows "No valid person was selected" | The component test passes an error in. The page script decides which message. | `profile-missing`, `profile-invalid` |
-| Wish list: a failed save shows the error in the editor | The table story and test cover validation only, not a rejected request. | `wishlist-save-error` |
-| Add gift and add person: a failed save shows the error banner | Stories check the emitted event, not what happens when the request fails. | `add-gift-error`, `people-add-error` |
+| Add gift: a failed save shows the error in the editor | Add person and wish list failures are covered in `people.spec.js` and `wishlist.spec.js`; add gift is only covered by its page test. | `add-gift-error` |
 | 404 page shows, and its link goes home | No story or test for the not-found page. | `not-found` |
 | Cold-start message "Waking up our servers..." (#172, blocked until it ships) | Not built yet. | `people-slow` |
 | Link check: every internal link opens without a 404, external links have a valid address | Needs a loop over pages, so it needs a developer to write it. | none |
-| Error recovery: after a failed load, a reload works | Needs a fixture that fails only the first response. | none |
+| Error recovery: after a failed load, a retry works | `people.test.js` covers it for People. In the browser it needs a fixture that fails only the first response. | none |
 
 ## Back-End (API and database)
 
@@ -71,9 +70,8 @@ response type (person, gift, wish list item and so on). Two tests read it:
 
 So renaming a field in Java fails the backend test until the file is updated, and updating the file
 fails the frontend test until the mocks follow. A mock may leave fields out, but not add one. Fields
-the frontend uses that the backend does not return yet (a gift's `quantity`, the wish list's
-`priority`, `status` and `added`) are listed in the frontend test with a reason, so the gap stays
-visible.
+the frontend uses that the backend does not return yet (a gift's `quantity` and the wish list's
+`added` date) are listed in the frontend test with a reason, so the gap stays visible.
 
 The live smoke run in `e2e-live/`, which QA runs by hand when the server is awake, remains the
 backstop for everything the shapes file cannot see: types beyond string and number, status codes, and
