@@ -58,6 +58,17 @@ describe("gift-people-profile", () => {
     expect(table.items[0].giftName).toBe("Headphones");
   });
 
+  it("lists the sizes the backend returns, skipping empty ones", async () => {
+    const el = await createProfile({
+      fullName: "Vanessa Maike",
+      attributes: [],
+      gifts: [],
+      preferences: { shirtSize: "M", pantSize: "", shoeSize: "9", dressSize: null },
+    });
+    const card = el.shadowRoot.querySelector('[data-testid="people-profile-sizes-card"] p');
+    expect(card.textContent.trim()).toBe("Shirt: M, Shoe: 9");
+  });
+
   it("handles missing preferences", async () => {
     const el = await createProfile({
       fullName: "Vanessa Maike",

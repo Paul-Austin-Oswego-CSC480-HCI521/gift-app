@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -62,13 +63,17 @@ public class PersonResourceTest {
         User user = new User();
         Person person = new Person();
         person.setId(1);
+        person.setFirstName("Grace");
         ArrayList<Person> people = new ArrayList<>();
         people.add(person);
         user.setPeople(people);
         when(userRepository.findById(1)).thenReturn(Optional.of(user));
         Response response = resource.getPerson(1, 1);
         assertEquals(200, response.getStatus());
-        assertEquals(person, response.getEntity());
+        Map<?, ?> body = (Map<?, ?>) response.getEntity();
+        assertEquals(1, body.get("id"));
+        assertEquals("Grace", body.get("firstName"));
+        assertEquals(Map.of(), body.get("preferences"));
         verify(userRepository).findById(1);
     }
 

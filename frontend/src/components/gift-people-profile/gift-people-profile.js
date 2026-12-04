@@ -52,6 +52,15 @@ function displayValue(value) {
   return String(value).trim() || "Not provided";
 }
 
+const SIZE_FIELDS = [
+  ["Shirt", "shirtSize"],
+  ["Pants", "pantSize"],
+  ["Shoe", "shoeSize"],
+  ["Jacket", "jacketSize"],
+  ["Dress", "dressSize"],
+  ["Ring", "ringSize"],
+];
+
 function colorTokens(value) {
   if (value == null) return [];
 
@@ -256,6 +265,17 @@ preference(...keys) {
   return displayValue(this.preferenceValue(...keys));
 }
 
+  sizes() {
+    const parts = SIZE_FIELDS.map(([label, key]) => {
+      const value = this.preference(key);
+      return value === "Not provided" ? null : `${label}: ${value}`;
+    }).filter(Boolean);
+
+    return parts.length
+      ? parts.join(", ")
+      : this.preference("sizes", "size", "clothingSize");
+  }
+
   renderColors() {
   const raw = this.preferenceValue(
     "favoriteColors",
@@ -380,11 +400,7 @@ preference(...keys) {
           <div class="card" data-testid="people-profile-sizes-card">
             <h3>Sizes</h3>
             <p>
-              ${this.preference(
-                "sizes",
-                "size",
-                "clothingSize"
-              )}
+              ${this.sizes()}
             </p>
           </div>
 
