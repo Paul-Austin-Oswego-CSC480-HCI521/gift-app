@@ -14,12 +14,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.net.CookieManager;
+import java.net.HttpCookie;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Set;
@@ -29,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Opt-in tests against a real Liberty instance; no database writes or mocked JWTs. */
 @EnabledIfSystemProperty(named = "auth.contract", matches = "true")
 class AuthEndpointIT {
+    private static final String COOKIE_NAME = "gift_access_token";
     private static final HttpClient CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
     private static String base, email, password, userId, issuer;
@@ -44,6 +48,7 @@ class AuthEndpointIT {
         issuer = required("AUTH_TEST_ISSUER");
         jwks = URI.create(required("AUTH_TEST_JWKS_URL"));
         validateTransport(URI.create(base));
+        assertEquals("https", URI.create(base).getScheme(), "Cookie authentication requires an HTTPS API URL");
         validateTransport(jwks);
     }
 
@@ -56,16 +61,20 @@ class AuthEndpointIT {
     }
 
     @Test
-    void successfulLoginIssuesVerifiableToken() throws Exception {
-        HttpResponse<String> response = login(credentials(email, password));
+    void successfulLoginIssuesVerifiableCookieAndLogoutClearsIt() throws Exception {
+        CookieManager cookies = new CookieManager();
+        HttpClient session = HttpClient.newBuilder().cookieHandler(cookies)
+                .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
+        HttpResponse<String> response = send(session, loginRequest(credentials(email, password)));
         assertEquals(200, response.statusCode());
         assertJsonNoStore(response);
         Map<String, Object> body = JSONObjectUtils.parse(response.body());
-        assertEquals(Set.of("token", "userId"), body.keySet(), "Login response must not expose user/password fields");
+        assertEquals(Set.of("userId"), body.keySet(), "Login JSON must contain only userId");
         assertEquals(userId, String.valueOf(body.get("userId")));
-        assertTrue(body.get("token") instanceof String && !((String) body.get("token")).isBlank());
 
-        String token = (String) body.get("token");
+        HttpCookie cookie = authCookie(response);
+        String token = cookie.getValue();
+        assertFalse(token.isBlank(), "Login must set the JWT cookie");
         SignedJWT jwt = SignedJWT.parse(token);
         assertEquals(JWSAlgorithm.RS256, jwt.getHeader().getAlgorithm());
         HttpResponse<String> keys = send(HttpRequest.newBuilder(jwks).GET());
@@ -91,14 +100,23 @@ class AuthEndpointIT {
         assertTrue(claims.getIssueTime().toInstant().isBefore(Instant.now().plusSeconds(60)));
         assertNotNull(claims.getJWTID(), "MP-JWT requires a token identifier");
 
-        assertEquals(200, protectedRequest(token).statusCode(), "Liberty must accept its issued token");
-        assertEquals(401, protectedRequest(null).statusCode(), "Protected endpoint must reject missing tokens");
+        assertEquals(200, send(session, protectedRequest()).statusCode(), "Liberty must accept its issued cookie");
+        assertEquals(401, send(protectedRequest()).statusCode(), "Protected endpoint must reject missing cookies");
         String[] parts = token.split("\\.");
         byte[] signature = Base64.getUrlDecoder().decode(parts[2]);
         signature[0] ^= 1;
         String tampered = parts[0] + "." + parts[1] + "."
                 + Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
-        assertEquals(401, protectedRequest(tampered).statusCode(), "Liberty must reject a modified signature");
+        assertEquals(401, send(protectedRequest().header("Cookie", COOKIE_NAME + "=" + tampered)).statusCode(),
+                "Liberty must reject a modified signature");
+
+        HttpResponse<String> logout = send(session, HttpRequest.newBuilder(URI.create(base + "/auth/logout"))
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")));
+        assertEquals(204, logout.statusCode());
+        HttpCookie cleared = authCookie(logout);
+        assertEquals(0, cleared.getMaxAge(), "Logout must expire the cookie");
+        assertTrue(cleared.getValue().isEmpty(), "Logout must clear the cookie value");
+        assertEquals(401, send(session, protectedRequest()).statusCode(), "Protected endpoint must reject the logged-out session");
     }
 
     @Test
@@ -133,24 +151,46 @@ class AuthEndpointIT {
     }
 
     private static HttpResponse<String> login(String payload) throws Exception {
-        return send(HttpRequest.newBuilder(URI.create(base + "/auth/login"))
-                .header("Content-Type", "application/json").header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(payload)));
+        return send(loginRequest(payload));
     }
 
-    private static HttpResponse<String> protectedRequest(String token) throws Exception {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + "/user/" + userId)).GET();
-        if (token != null) request.header("Authorization", "Bearer " + token);
-        return send(request);
+    private static HttpRequest.Builder loginRequest(String payload) {
+        return HttpRequest.newBuilder(URI.create(base + "/auth/login"))
+                .header("Content-Type", "application/json").header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload));
+    }
+
+    private static HttpRequest.Builder protectedRequest() {
+        return HttpRequest.newBuilder(URI.create(base + "/user/" + userId)).GET();
     }
 
     private static HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
-        return CLIENT.send(request.timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofString());
+        return send(CLIENT, request);
+    }
+
+    private static HttpResponse<String> send(HttpClient client, HttpRequest.Builder request) throws Exception {
+        return client.send(request.timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static HttpCookie authCookie(HttpResponse<String> response) {
+        String header = response.headers().allValues("Set-Cookie").stream()
+                .filter(value -> value.startsWith(COOKIE_NAME + "="))
+                .findFirst().orElseThrow(() -> new AssertionError("Expected the authentication cookie"));
+        HttpCookie cookie = HttpCookie.parse(header).getFirst();
+        assertTrue(cookie.isHttpOnly(), "Authentication cookie must be HttpOnly");
+        assertTrue(cookie.getSecure(), "Authentication cookie must be Secure");
+        assertNull(cookie.getDomain(), "Authentication cookie must be host-only");
+        assertEquals("/", cookie.getPath());
+        assertTrue(Arrays.stream(header.split(";")).map(String::strip)
+                .anyMatch("SameSite=Strict"::equalsIgnoreCase), "Authentication cookie must be SameSite=Strict");
+        return cookie;
     }
 
     private static void assertJsonNoStore(HttpResponse<String> response) {
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
-        assertEquals("no-store", response.headers().firstValue("Cache-Control").orElse(""));
+        assertTrue(response.headers().allValues("Cache-Control").stream()
+                .flatMap(value -> Arrays.stream(value.split(","))).map(String::strip)
+                .anyMatch("no-store"::equalsIgnoreCase), "Authentication response must include no-store");
     }
 
     private static String required(String name) {
