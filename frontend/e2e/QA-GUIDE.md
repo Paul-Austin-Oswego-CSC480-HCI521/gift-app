@@ -174,6 +174,8 @@ These are the end-to-end user workflows QA owns. Do them in this order, easiest 
 steps, add the **Check** (step 5 above), then save it as in Part 2. Use the **File** name as the file
 name. Several rows ask for more than one test: make one file or one `test(...)` for each.
 
+Some related checks already exist: `people.spec.js` (repeated clicks, Enter, a failed save or load), `wishlist.spec.js` (rapid and failed saves) and `people-profile.spec.js` (gift priority, deleting a person).
+
 **Important:** Every test here uses the code block your terminal prints. When you run `npm run record -- login`, use *that* block; when you run `npm run record -- people`, use *that* block. Do not reuse a block from a different scenario or the example in Part 2.
 
 Every test here runs against the fake server, so it works any time. To see all scenario names, run
@@ -185,11 +187,11 @@ Every test here runs against the fake server, so it works any time. To see all s
 |---|---|---|---|---|
 | 1 | `login-empty.spec.js` | `npm run record -- login` | Click **Log in** with both fields empty. | The login form is still showing. Also add the line below. |
 | 2 | `login-links.spec.js` | `npm run record -- login` | Click the create account link, then that page's **Log in** link. | After each click, a heading on the new page shows. |
-| 3 | `signed-out.spec.js` | `npm run record -- signed-out --url=/people` | Nothing, just open it. Repeat with `--url=/my-wishlist`, `/upcoming-dates`, `/full-preferences`, `/gift-people-profile`. | You land on the login page. One test per page. |
-| 4 | `session-expired.spec.js` | `npm run record -- session-expired`, then `people-expired`, `upcoming-dates-expired`, `preferences-expired` | Nothing, just open it. | You land on the login page. One test per scenario. |
+| 3 | `signed-out.spec.js` | `npm run record -- signed-out --url=/people` | Nothing, just open it. Repeat with `--url=/my-wishlist`, `/all-gifts`, `/full-preferences`, `/gift-people-profile`. | You land on the login page. One test per page. |
+| 4 | `session-expired.spec.js` | `npm run record -- session-expired`, then `people-expired`, `all-gifts-expired`, `preferences-expired` | Nothing, just open it. | You land on the login page. One test per scenario. |
 | 5 | `log-out.spec.js` | `npm run record -- dashboard` | Click the log out button. | You land on the login page. |
-| 6 | `dashboard-view-all.spec.js` | `npm run record -- dashboard` | Click **View all** on People. Go back. Click **View all** on Upcoming Dates. | The People page shows, then the Upcoming Dates page shows. |
-| 7 | `upcoming-dates.spec.js` | `npm run record -- upcoming-dates` | Nothing, just open it. | The three occasions show, soonest first: Jaritza's birthday, Maureen's anniversary, Jaritza's holiday. |
+| 6 | `dashboard-view-all.spec.js` | `npm run record -- dashboard` | Click **View all** on People. Go back. Click **View all** on All Gifts. | The People page shows, then the All Gifts page shows. |
+| 7 | `all-gifts.spec.js` | `npm run record -- all-gifts` | Nothing, just open it. | The three occasions show, soonest first: Jaritza's birthday, Maureen's anniversary, Jaritza's holiday. |
 
 The line for test 1 checks that no login request was sent. Paste it after your recorded steps:
 
@@ -204,8 +206,8 @@ These have a form or several steps. Do them after the Easy ones.
 | # | File | Record command | Click | Check |
 |---|---|---|---|---|
 | 8 | `person-profile.spec.js` | `npm run record -- people` | Click the first person. | Their name and their gifts (Noise-cancelling headphones, Hiking boots) show. |
-| 9 | `add-person.spec.js` | `npm run record -- people` | Click **Add person**, fill in a first and last name, save. | The new tile shows. |
-| 10 | `add-gift.spec.js` | `npm run record -- dashboard` | Click **Add** on Gifts to Buy, fill in the name, choose a person, submit. | The modal closes. Also add the line below. |
+| 9 | `add-person.spec.js` | `npm run record -- people` | Click **Add Person**, fill in a first and last name in the dialog, click **Save Person**. | The dialog closes and the new tile shows. |
+| 10 | `add-gift.spec.js` | `npm run record -- dashboard` | Click **Add** on Gifts to Buy, fill in the name, choose a person, submit. | The dialog closes. Also add the line below. |
 | 11 | `create-account.spec.js` | `npm run record -- create-account` | Fill in first name, last name, email, password and confirm password, then submit. | You land on the login page. |
 | 12 | `wishlist-add.spec.js` | `npm run record -- wishlist` | Add an item with a name and price, save. | The new row shows. |
 | 13 | `preferences-save.spec.js` | `npm run record -- preferences` | Change a field, click **Save Preferences**. | The success banner shows. |

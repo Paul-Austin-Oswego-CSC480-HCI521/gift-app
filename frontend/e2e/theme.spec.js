@@ -114,7 +114,7 @@ test.describe("theme", () => {
 test.describe("theme across pages", () => {
   // Every signed-in page boots the theme itself (src/app/boot.js), so a page that forgets to will
   // show light here even though the dashboard tests above pass.
-  const signedInPages = ["/dashboard", "/full-preferences", "/my-wishlist", "/people", "/upcoming-dates"];
+  const signedInPages = ["/dashboard", "/full-preferences", "/my-wishlist", "/people", "/all-gifts"];
 
   test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -187,7 +187,7 @@ test.describe("color contrast", () => {
     { path: "/full-preferences", testId: "full-preferences-page", signedIn: true },
     { path: "/my-wishlist", testId: "my-wishlist-page", signedIn: true },
     { path: "/people", testId: "people-page", signedIn: true },
-    { path: "/upcoming-dates", testId: "upcoming-dates-page", signedIn: true },
+    { path: "/all-gifts", testId: "all-gifts-page", signedIn: true },
   ];
 
   // One line per failing element, so the CI log says what to fix without opening the report.

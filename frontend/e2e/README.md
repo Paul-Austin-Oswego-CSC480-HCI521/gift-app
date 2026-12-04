@@ -131,11 +131,18 @@ Put new tests in `e2e/<feature>.spec.js`. Import `test` and `expect` from `./fix
 1. **Role or label** when the accessible name is stable: `page.getByRole("link", { name: "People" })`,
    `page.getByLabel("Email")`. Playwright sees through open shadow roots, so this works with Carbon.
 2. **`data-testid`** for everything else: repeated items (rows, cards, tiles), banners and loading or
-   empty states, the modal, icon-only buttons. `page.getByTestId("people-add-button")`.
+   empty states, modals, icon-only buttons. `page.getByTestId("people-add-button")`.
 
 The naming rules and the full list of rules live in
 [Test hooks](../docs/carbon-conventions.md#test-hooks-data-testid). Some examples:
 `login-submit-button`, `wishlist-row-12`, `dashboard-people-card`, `people-error-banner`.
+
+### Modals
+
+Every dialog has test ids for the dialog and its buttons, for example `people-add-modal`,
+`people-save-button` and `people-cancel-button`; `wishlist-editor-*`; `people-profile-delete-*`; and
+`gift-modal-*` for Add Gift. A closed dialog is removed from the page, so check it closed with
+`await expect(page.getByTestId("people-add-modal")).toHaveCount(0)`.
 
 ### Gotcha: typing into Carbon inputs
 
@@ -154,9 +161,9 @@ CSS class or text. Do not rename an existing id without checking which tests use
 ## Mocking the API
 
 `mockApi(page)` already runs for every test. It mocks every endpoint the frontend calls: login, signup,
-the user, the people list, one person, add person, add gift, the wishlist and preferences. Responses reuse
+the user, the people list, one person, add person, delete person, add gift, the wishlist and preferences. Responses reuse
 the Storybook data in `src/mocks/` (`dashboard-user.js`, `people.js`, `person-gifts.js`, `wishlist.js`,
-`preferences.js`). Writes (POST, PUT) change an in-memory copy for that test, so after adding a person the
+`preferences.js`). Writes (POST, PUT, DELETE) change an in-memory copy for that test, so after adding a person the
 list reloads with them. Nothing is saved anywhere else.
 
 The mock data is checked against the backend in CI. `../../api-shapes.json` lists the fields each
@@ -183,6 +190,7 @@ test("shows the error banner when login fails", async ({ page }) => {
 | `user` | `GET /user/:id` (the dashboard) |
 | `people`, `addPerson` | `GET` and `POST /user/:id/person` |
 | `person` | `GET /user/:id/person/:pid` (the profile) |
+| `deletePerson` | `DELETE /user/:id/person/:pid` |
 | `addGift` | `POST /user/:id/gift/person/:pid` |
 | `wishlist`, `saveWishlistItem` | `GET /user/:id/wished_items`, and `POST` or `PUT` to save |
 | `preferences` | `GET /user/:id/preferences` |

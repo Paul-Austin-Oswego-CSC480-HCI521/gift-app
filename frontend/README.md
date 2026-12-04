@@ -47,7 +47,7 @@ frontend/
 │   ├── app/            # boot.js / boot-authed.js: the setup every page loads first
 │   ├── pages/          # one script per page (just that page's wiring)
 │   ├── components/     # one folder per component (tag name, .js, .test.js, .stories.js together)
-│   │   └── shared/     # app-wide components (nav header, side nav, modal, brand)
+│   │   └── shared/     # app-wide components (nav header, side nav, modals, brand)
 │   ├── config/         # routes.js: the page route list
 │   ├── api/  auth/     # fetch wrapper for the backend; token storage and login guard
 │   ├── styles/         # global page layout and application styles

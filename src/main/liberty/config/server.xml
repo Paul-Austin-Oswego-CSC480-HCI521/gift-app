@@ -69,6 +69,6 @@
             allowedOrigins="${cors.allowed.domain}"
             allowedMethods="GET, POST, PUT, DELETE, OPTIONS"
             allowCredentials="true"
-            allowedHeaders="Authorization, Content-Type"
+            allowedHeaders="Authorization, Content-Type, Idempotency-Key"
     />
 </server>

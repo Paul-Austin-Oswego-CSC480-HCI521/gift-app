@@ -1,17 +1,17 @@
 import { html } from "lit";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { upcomingDates } from "../../mocks/upcoming-dates.js";
-import "./gift-upcoming-dates.js";
+import { allGifts } from "../../mocks/all-gifts.js";
+import "./gift-all-gifts.js";
 
 // Figma "Upcoming Dates" frame (5:25841): metric tiles, search + filter toolbar, dates list with
 // pagination. Rows are passed in as a property, so no backend is needed here.
 export default {
-  title: "Custom Components/Upcoming Dates",
-  component: "gift-upcoming-dates",
+  title: "Custom Components/All Gifts",
+  component: "gift-all-gifts",
   render: ({ dates, loading, error }) => html`
-    <gift-upcoming-dates .dates=${dates} ?loading=${loading} error=${error}></gift-upcoming-dates>
+    <gift-all-gifts .dates=${dates} ?loading=${loading} error=${error}></gift-all-gifts>
   `,
-  args: { dates: upcomingDates, loading: false, error: "" },
+  args: { dates: allGifts, loading: false, error: "" },
 };
 
 export const Default = {};
@@ -23,7 +23,7 @@ export const Loading = { args: { dates: [], loading: true } };
 export const LoadError = { args: { dates: [], error: "Network request failed" } };
 
 const settle = async (canvasElement) => {
-  const host = canvasElement.querySelector("gift-upcoming-dates");
+  const host = canvasElement.querySelector("gift-all-gifts");
   await host.updateComplete;
   return host;
 };

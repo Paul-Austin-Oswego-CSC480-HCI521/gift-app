@@ -2,6 +2,8 @@
 import "../app/boot-authed.js";
 import "../components/gift-people-profile/gift-people-profile.js";
 import { apiFetch } from "../api/client.js";
+import { toGiftStatus } from "../api/gift-status.js";
+import { postOnce } from "../api/idempotency.js";
 import {
   getUserId,
   clearAccessToken,
@@ -14,7 +16,9 @@ const personId = new URLSearchParams(
 ).get("personId");
 
 async function handleGiftSave(event) {
-  const table = event.target;
+  // The table is inside the profile's shadow root, so the event is retargeted to the profile
+  // host; the host forwards saving/saveError to the table and delegates closeEditor().
+  const table = profile;
   const gift = event.detail;
 
   if (!personId || !/^\d+$/.test(personId)) {
@@ -26,38 +30,61 @@ async function handleGiftSave(event) {
 
   table.saving = true;
   table.saveError = "";
+  table.saveSuccess = "";
+
+  try {
+    await postOnce(
+      `/user/${encodeURIComponent(getUserId())}/gift/person/${encodeURIComponent(personId)}`,
+      {
+        name: gift.giftName,
+        type: "gift",
+        link: "",
+        quantity: 1,
+        price: Number(gift.value),
+        status: toGiftStatus(gift.status),
+      }
+    );
+  } catch (error) {
+    // The editor stays open so the user can retry.
+    table.saveError =
+      `Could not add gift: ${error.message}`;
+    table.saving = false;
+    return;
+  }
+
+  // closeEditor() ignores calls while saving, so clear the flag first.
+  table.saving = false;
+  await table.closeEditor();
+  table.saveSuccess = `"${gift.giftName}" was added to the list.`;
+  await loadProfile();
+}
+
+async function handlePersonDelete() {
+  if (profile.deleting) return;
+
+  profile.deleting = true;
+  profile.deleteError = "";
 
   try {
     await apiFetch(
-      `/user/${encodeURIComponent(getUserId())}/gift/person/${encodeURIComponent(personId)}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: gift.giftName,
-          type: "gift",
-          link: "",
-          quantity: 1,
-          status: {
-            stage:
-              gift.status === "Received"
-                ? "purchased"
-                : "updated",
-          },
-        }),
-      }
+      `/user/${encodeURIComponent(getUserId())}/person/${encodeURIComponent(personId)}`,
+      { method: "DELETE" }
     );
-
-    table.closeEditor();
-    await loadProfile();
   } catch (error) {
-    table.saveError =
-      `Could not add gift: ${error.message}`;
-  } finally {
-    table.saving = false;
+    if (error.status === 401) {
+      clearAccessToken();
+      window.location.replace("/");
+      return;
+    }
+    // A 404 means the person is already gone, which is what was asked for.
+    if (error.status !== 404) {
+      profile.deleteError = `Could not delete this person: ${error.message}`;
+      profile.deleting = false;
+      return;
+    }
   }
+
+  window.location.assign("/people");
 }
 async function loadProfile() {
   if (!personId || !/^\d+$/.test(personId)) {
@@ -93,5 +120,6 @@ async function loadProfile() {
 }
 
 profile.addEventListener("wishlist-save", handleGiftSave);
+profile.addEventListener("person-delete", handlePersonDelete);
 
 loadProfile();

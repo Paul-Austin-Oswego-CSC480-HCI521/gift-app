@@ -10,10 +10,14 @@ export default {
   render: args => html`<gift-full-preferences .values=${args.values} ?loading=${args.loading} ?saving=${args.saving} .loadFailed=${args.loadFailed} .error=${args.error} @preferences-save=${args.onSave}></gift-full-preferences>`,
 };
 export const Default = {};
-// WCAG 1.4.3 exempts inactive (disabled) components from contrast requirements. These states disable
+// WCAG 1.4.3 exempts inactive (disabled) components from contrast requirements, but axe can't tell
+// that Carbon's disabled textarea counter label belongs to a disabled textarea. These states disable
 // the form, and the dark accessibility run (npm run test:storybook:dark) checks color-contrast, so
-// exempt only these stories.
-const disabledContrastExempt = { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } };
+// exempt only these stories. Happo's accessibility target ignores the a11y config, so they skip it.
+const disabledContrastExempt = {
+  a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } },
+  happo: { targets: ["chrome-large"] },
+};
 
 export const Loading = { args: { loading: true }, parameters: disabledContrastExempt };
 export const LoadError = {

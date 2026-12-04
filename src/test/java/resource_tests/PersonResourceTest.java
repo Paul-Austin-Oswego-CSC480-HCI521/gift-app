@@ -150,7 +150,7 @@ public class PersonResourceTest {
         User user= new User();
         ArrayList<Person> people = new ArrayList<>();
         user.setPeople(people);
-        Person person = new Person();
+        Person person = named("Grace", "Hopper");
         when(userRepository.findById(1)).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
         Response response = resource.createPerson(1, person);
@@ -171,10 +171,26 @@ public class PersonResourceTest {
         verify(userRepository, never()).save(any(User.class));
     }
 
+    //CREATE new person, 400, a first or last name is missing or blank
+    @Test
+    public void createPerson_400_missingName() {
+        for (String[] names : new String[][] {{null, "Hopper"}, {" ", "Hopper"}, {"Grace", null}, {"Grace", ""}}) {
+            assertEquals(400, resource.createPerson(1, named(names[0], names[1])).getStatus());
+        }
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    private static Person named(String first, String last) {
+        Person person = new Person();
+        person.setFirstName(first);
+        person.setLastName(last);
+        return person;
+    }
+
     //CREATE new person, 404, user entity does not exist
     @Test
     public void createPerson_404() {
-        Person person = new Person();
+        Person person = named("Grace", "Hopper");
         when(userRepository.findById(1)).thenReturn(Optional.empty());
         Response response = resource.createPerson(1, person);
         assertEquals(404, response.getStatus());

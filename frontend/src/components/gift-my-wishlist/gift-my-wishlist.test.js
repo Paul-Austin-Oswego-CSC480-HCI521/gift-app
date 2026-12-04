@@ -40,3 +40,13 @@ it("keeps the title and the preferences header together in a sticky page header"
   expect(header.querySelector("h1")).not.toBeNull();
   expect(header.querySelector("gift-preferences-header")).not.toBeNull();
 });
+
+it("names the close button on the save confirmation", async () => {
+  const el = document.createElement("gift-my-wishlist");
+  el.saveSuccess = "Azul was added.";
+  document.body.append(el);
+  await el.updateComplete;
+  const banner = el.shadowRoot.querySelector("cds-inline-notification");
+  await banner.updateComplete;
+  expect(banner.shadowRoot.querySelector("button")).toHaveAttribute("aria-label", "Close notification");
+});

@@ -121,8 +121,8 @@ public class PersonResource {
     @POST
     public Response createPerson(@PathParam("user_id") Integer uid, Person person) {
         log.info("User {} requested creation of new person.", uid);
-        if (person == null) {
-            log.debug("Request does not provide a person.");
+        if (person == null || isBlank(person.getFirstName()) || isBlank(person.getLastName())) {
+            log.debug("Request does not provide a person with a first and last name.");
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
         Optional<User> optUser = userRepository.findById(uid);
@@ -138,6 +138,10 @@ public class PersonResource {
                 .status(Response.Status.CREATED)
                 .entity(person)
                 .build();
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     //Updates an existing person

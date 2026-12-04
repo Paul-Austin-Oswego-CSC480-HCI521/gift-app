@@ -54,6 +54,23 @@ component imports neither a Carbon component nor another `gift-*` component, or 
 `<textarea>`, `<dialog>`, `<table>`, `<nav>` or `<a>`. The full guide, including the Carbon
 component lookup table used by AI tools, is [`../AGENTS.md`](../AGENTS.md).
 
+## Announcing status messages
+
+Screen readers often miss a notification that is inserted into the page together with its text. So
+keep a live region in the template at all times and add the notification inside it:
+
+```js
+html`<div class="live-region" aria-live="polite">
+  ${this.error ? html`<cds-inline-notification open role="group" kind="error" ...></cds-inline-notification>` : nothing}
+</div>`
+```
+
+- `role="group"` replaces Carbon's default `role="status"`, which would nest a second live region.
+- `.live-region` is styled in `src/styles/page-content.js` to take no space while empty. Do not hide
+  it with `display: none`, which stops it being announced.
+- Leave messages until the user dismisses them, and if the dismissed or closed control had focus, move
+  focus somewhere sensible.
+
 ## JavaScript, not TypeScript (for now)
 
 Per the ADR, we're starting with plain JavaScript since the team is new to JS itself. `@carbon/web-components` works fine from JS — you just don't get compile-time type checking on component props. If in doubt about a component's expected attribute values, check its `.d.ts` file in `node_modules/@carbon/web-components` or the component's page on carbondesignsystem.com.
@@ -108,7 +125,55 @@ Carbon. Logic that doesn't need a browser (parsing, validation rules, formatting
   (see [frontend-testing.md](frontend-testing.md#accessibility-test-exceptions-disabled-states)).
 
 Worked examples: `gift-login-form.stories.js` (validation, events, loading),
-`gift-modal.stories.js` (close, Escape, fields), `gift-dashboard.stories.js` (events, disabled while loading).
+`gift-modal.stories.js` (close, Escape, Cancel, saving), `gift-add-gift-modal.stories.js` (fields and
+submit inside a modal), `gift-dashboard.stories.js` (events, disabled while loading).
+
+## Modals
+
+Every dialog in the app is built on `gift-modal`
+([source](../src/components/shared/gift-modal/gift-modal.js)). Do not put a `cds-modal` in a feature
+component: the shell already handles the heading, close button, form, Enter to submit, the saving
+lock and the Cancel button. (`stories/CarbonComponents/Modal.stories.js` stays plain `cds-modal`,
+to review Carbon against our theme.)
+
+| Use | For |
+| --- | --- |
+| `heading`, `submit-label`, `saving-label` | Title and button text |
+| `.fields` | A Lit template with the dialog's content |
+| `.saving` | Your save is in flight: buttons, X, Escape and outside clicks are all held |
+| `cancel-label` | Adds a Cancel button |
+| `danger` | Destructive confirmation: danger button, focus starts on Cancel (give it a `cancel-label`) |
+| `hide-icon` | Drops the "add" icon, for example on "Save item" |
+| `.testIds` | `{ dialog, form, submit, cancel, close }`: your own `data-testid` names (defaults `gift-modal-*`) |
+| `item-submit` event | `detail.form` and `detail.complete()` |
+| `modal-closed` event | The user closed it (X, Escape, outside click or Cancel) |
+
+```js
+html`<gift-modal open heading="Add item" submit-label="Save item" cancel-label="Cancel"
+  .saving=${this.saving}
+  .fields=${html`<cds-text-input name="item" label="Item" data-modal-primary-focus></cds-text-input>`}
+  @item-submit=${(event) => { event.detail.complete(); this._save(event.detail.form); }}
+  @modal-closed=${() => this._close()}></gift-modal>`;
+```
+
+Things that catch people out, because `fields` render inside the shell's shadow root:
+
+- Your `static styles` do not reach them. Plain `<p>`, `.note` (helper text) and notifications are
+  already styled by the shell.
+- Listeners must be arrow functions. Lit binds a method reference (`@input=${this._onInput}`) to the
+  shell, not to your component.
+- `this.renderRoot.querySelector` cannot find an input. Use `event.detail.form`, or
+  `this.renderRoot.querySelector("gift-modal").shadowRoot`.
+- `form.checkValidity()` does not validate Carbon controls; validate in your submit handler.
+
+Call `detail.complete()` and then guard with your own `saving` flag. Render the modal only while it is
+open (`this._open ? html\`<gift-modal open ...>\` : nothing`) so each opening starts blank, and
+return focus to the control that opened it when it closes.
+
+A dialog used by more than one page gets its own component around the shell, which validates and
+emits a domain event while the page script saves: see `gift-add-person-modal` (People and Dashboard)
+and `gift-add-gift-modal` (Dashboard). Tests reach into dialogs with `test/modal.js` (unit) and
+`renderedModal` in `stories/helpers/shadow.js` (stories); Playwright finds the test ids directly.
 
 ## Test hooks (`data-testid`)
 

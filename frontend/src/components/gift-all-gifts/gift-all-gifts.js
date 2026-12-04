@@ -13,7 +13,7 @@ import "../gift-tile/gift-tile.js";
 import { routes } from "../../config/routes.js";
 import { notificationTheme } from "../../styles/notification-theme.js";
 import { pageContentStyles } from "../../styles/page-content.js";
-import { summarize } from "./upcoming-dates-model.js";
+import { summarize } from "./all-gifts-model.js";
 
 const PAGE_SIZES = [5, 10, 20];
 
@@ -21,7 +21,7 @@ const PAGE_SIZES = [5, 10, 20];
 // the dates list with pagination. It renders what it is given (`dates`, `loading`, `error`) so
 // stories and tests need no network; the page script builds `dates` from the API. Row `date-edit`
 // events from the table bubble up unchanged.
-export class GiftUpcomingDates extends LitElement {
+export class GiftAllGifts extends LitElement {
   static properties = {
     dates: { type: Array },
     loading: { type: Boolean, reflect: true },
@@ -136,12 +136,12 @@ export class GiftUpcomingDates extends LitElement {
 
   _metric(testId, title, { value, description }, action) {
     return html`
-      <gift-tile type="metric" data-testid="upcoming-dates-${testId}-metric">
+      <gift-tile type="metric" data-testid="all-gifts-${testId}-metric">
         <h2 slot="title" class="metric-title">${title}</h2>
         <span slot="metric" class="metric-value">${value}</span>
         <span class="metric-description">${description}</span>
         ${action
-          ? html`<cds-link data-testid="upcoming-dates-${testId}-link" href=${action.href}>
+          ? html`<cds-link data-testid="all-gifts-${testId}-link" href=${action.href}>
               ${action.label}${iconLoader(ArrowRight16, { slot: "icon" })}
             </cds-link>`
           : nothing}
@@ -154,9 +154,9 @@ export class GiftUpcomingDates extends LitElement {
     if (visible.length === 0) {
       const filtered = this._query || this._toBuyOnly;
       return html`<cds-inline-notification
-        data-testid="upcoming-dates-empty-banner"
+        data-testid="all-gifts-empty-banner"
         kind="info"
-        title=${filtered ? "No matching dates" : "No upcoming dates"}
+        title=${filtered ? "No matching dates" : "No gifts"}
         subtitle=${filtered
           ? "Try a different search or clear the filter."
           : "Add an occasion to a gift to see it here."}
@@ -167,9 +167,9 @@ export class GiftUpcomingDates extends LitElement {
     const start = (this._page - 1) * this._pageSize;
     return html`
       <div class="list">
-        <gift-dates-table data-testid="upcoming-dates-table" .dates=${visible.slice(start, start + this._pageSize)}></gift-dates-table>
+        <gift-dates-table data-testid="all-gifts-table" .dates=${visible.slice(start, start + this._pageSize)}></gift-dates-table>
         <cds-pagination
-          data-testid="upcoming-dates-pagination"
+          data-testid="all-gifts-pagination"
           items-per-page-text="Items per page:"
           .page=${this._page}
           .pageSize=${this._pageSize}
@@ -188,11 +188,11 @@ export class GiftUpcomingDates extends LitElement {
     const visible = this._visibleDates();
 
     return html`
-      <header class="page-header"><h1 data-testid="upcoming-dates-heading">Upcoming Dates</h1></header>
+      <header class="page-header"><h1 data-testid="all-gifts-heading">All Gifts</h1></header>
 
-      <div role="status" aria-live="polite" data-testid="upcoming-dates-loading">
+      <div role="status" aria-live="polite" data-testid="all-gifts-loading">
         ${this.loading
-          ? html`<cds-inline-loading status="active" assistive-text="Loading upcoming dates">
+          ? html`<cds-inline-loading status="active" assistive-text="Loading all gifts">
               Loading…
             </cds-inline-loading>`
           : nothing}
@@ -200,9 +200,9 @@ export class GiftUpcomingDates extends LitElement {
 
       ${this.error
         ? html`<cds-inline-notification
-            data-testid="upcoming-dates-error-banner"
+            data-testid="all-gifts-error-banner"
             kind="error"
-            title="Could not load upcoming dates"
+            title="Could not load all gifts"
             subtitle=${this.error}
             hide-close-button
           ></cds-inline-notification>`
@@ -211,7 +211,7 @@ export class GiftUpcomingDates extends LitElement {
       <div class="metrics">
         ${this._metric("soon", "Dates in next 30 days", summary.soon, {
           label: "View dates",
-          href: routes.dates.path,
+          href: routes.gifts.path,
         })}
         ${this._metric("to-buy", "Gifts still to buy", summary.toBuy)}
         ${this._metric("unplanned", "Dates with no gift planned", summary.unplanned)}
@@ -219,7 +219,7 @@ export class GiftUpcomingDates extends LitElement {
 
       <div class="toolbar">
         <cds-search
-          data-testid="upcoming-dates-search-input"
+          data-testid="all-gifts-search-input"
           autocomplete="off"
           close-button-label-text="Clear search input"
           label-text="Search dates or people"
@@ -228,7 +228,7 @@ export class GiftUpcomingDates extends LitElement {
           @cds-search-input=${this._onSearch}
         ></cds-search>
         <cds-icon-button
-          data-testid="upcoming-dates-filter-button"
+          data-testid="all-gifts-filter-button"
           kind=${this._toBuyOnly ? "primary" : "ghost"}
           size="lg"
           @click=${this._onToggleFilter}
@@ -245,4 +245,4 @@ export class GiftUpcomingDates extends LitElement {
   }
 }
 
-customElements.define("gift-upcoming-dates", GiftUpcomingDates);
+customElements.define("gift-all-gifts", GiftAllGifts);

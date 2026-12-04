@@ -327,6 +327,7 @@ body,
   --cds-text-placeholder: #B1A29F; /* was Carbon default rgba(22,22,22,0.4) - from finalized login design (Figma node 1287:1374), a solid warm neutral instead of a black/alpha mix so placeholder text reads the same over --cds-field-01/02 regardless of what's beneath it */
   --cds-text-error: #da1e28;
   --cds-text-inverse: #ffffff;
+  --cds-text-on-color: #ffffff; /* text and icons on --cds-button-primary, e.g. the dashboard card pictograms. Nothing else defines it with no Carbon theme class on <body>, so they inherit black */
 
   /* Icons */
   --cds-icon-primary: #161616;

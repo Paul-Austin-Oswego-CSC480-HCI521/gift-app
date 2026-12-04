@@ -1,10 +1,10 @@
 import { test, expect, signIn, mockApi } from "./fixtures/index.js";
     
-test("View all upcoming dates", async ({ page }) => {
+test("View all gifts", async ({ page }) => {
   // calls lists every API request the page makes, in case a test needs to check one
   const { calls } = await mockApi(page);
   await signIn(page);
-  await page.goto("/upcoming-dates");
+  await page.goto("/all-gifts");
   // The table should contain people from the mock data
   await expect(page.getByText('Jaritza Lopez', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Maureen Hart', { exact: true })).toBeVisible();

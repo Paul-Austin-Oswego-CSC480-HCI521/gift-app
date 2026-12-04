@@ -239,6 +239,51 @@ public class GiftResourceTest {
     verify(userRepository).save(user);
   }
 
+  //CREATE gift keeps the price that was sent
+  @Test
+  public void createGift_storesPrice() {
+    assertEquals(25.5, createGiftFor(25.5).getPrice());
+  }
+
+  private Gift createGiftFor(Double price) {
+    User user = new User();
+    Person person = new Person();
+    person.setId(1);
+    person.setGifts(new ArrayList<>());
+    ArrayList<Person> people = new ArrayList<>();
+    people.add(person);
+    user.setPeople(people);
+
+    Gift gift = new Gift();
+    gift.setId(10);
+    gift.setName("Phone");
+    gift.setType("Electronics");
+    gift.setStatus(new GiftStatus());
+    gift.setPrice(price);
+
+    when(userRepository.findById(1)).thenReturn(Optional.of(user));
+    when(userRepository.save(user)).thenReturn(user);
+    assertEquals(201, resource.postNewGiftToPerson(1, gift).getStatus());
+    return gift;
+  }
+
+  //CREATE gift, 400, a name, type or status is missing or blank
+  @Test
+  public void createGift_400_missingFields() {
+    for (String[] fields : new String[][] {{null, "gift"}, {" ", "gift"}, {"Phone", null}, {"Phone", ""}}) {
+      Gift gift = new Gift();
+      gift.setName(fields[0]);
+      gift.setType(fields[1]);
+      gift.setStatus(new GiftStatus());
+      assertEquals(400, resource.postNewGiftToPerson(1, gift).getStatus());
+    }
+    Gift noStatus = new Gift();
+    noStatus.setName("Phone");
+    noStatus.setType("gift");
+    assertEquals(400, resource.postNewGiftToPerson(1, noStatus).getStatus());
+    verify(userRepository, never()).save(any(User.class));
+  }
+
   //CREATE gift, 400, no gift entity passed
   @Test
   public void createGift_400_1() {
@@ -309,6 +354,37 @@ public class GiftResourceTest {
     assertTrue(person.getGifts().contains(updatedGift));
     verify(userRepository).findById(1);
     verify(userRepository).save(user);
+  }
+
+  //UPDATE gift without a price keeps the stored one
+  @Test
+  public void updateGift_keepsOmittedPrice() {
+    assertEquals(25.5, updateStoredGift(new Gift()).getPrice());
+  }
+
+  //UPDATE gift with a new price replaces it
+  @Test
+  public void updateGift_changesPrice() {
+    Gift change = new Gift();
+    change.setPrice(0.0);
+    assertEquals(0.0, updateStoredGift(change).getPrice());
+  }
+
+  private Gift updateStoredGift(Gift change) {
+    User user = new User();
+    Person person = new Person();
+    person.setId(1);
+    Gift existing = new Gift();
+    existing.setId(10);
+    existing.setPerson(person);
+    existing.setPrice(25.5);
+    person.setGifts(new ArrayList<>(java.util.List.of(existing)));
+    user.setPeople(new ArrayList<>(java.util.List.of(person)));
+
+    when(userRepository.findById(1)).thenReturn(Optional.of(user));
+    when(userRepository.save(user)).thenReturn(user);
+    assertEquals(204, resource.updateGiftDirect(10, change).getStatus());
+    return change;
   }
 
   //UPDATE existing gift, 404, user entity does not exist

@@ -14,10 +14,10 @@ import { test, expect, signIn, mockApi } from "./fixtures/index.js";
       await expect(page.getByTestId('login-heading')).toBeVisible();
     });
 
-    test("Upcoming Dates page while session expired", async ({ page }) => {
+    test("All Gifts page while session expired", async ({ page }) => {
       const { calls } = await mockApi(page, {"people":{"status":401}});
       await signIn(page);
-      await page.goto("/upcoming-dates");
+      await page.goto("/all-gifts");
       console.log(calls);
       await expect(page.getByTestId('login-heading')).toBeVisible();
     });

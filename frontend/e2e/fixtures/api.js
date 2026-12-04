@@ -28,7 +28,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  *
  * Pass an override per endpoint as { status, body, delay } (delay is in milliseconds). Any part you
  * leave out keeps its default. Keys:
- *   login, signup, logout, user, people (GET list), person (GET one), addPerson, addGift,
+ *   login, signup, logout, user, people (GET list), person (GET one), addPerson, deletePerson, addGift,
  *   wishlist (GET list), saveWishlistItem, preferences (GET),
  *   createPreferences (POST, the first save), savePreferences (PUT, later saves)
  * Examples:
@@ -118,6 +118,19 @@ export async function mockApi(page, overrides = {}) {
     }),
   );
 
+  // DELETE /person/:pid is registered after the GET route, so it runs first and passes others on.
+  await page.route(/\/user\/\d+\/person\/\d+$/, async (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    return handle("deletePerson", (request) => {
+      const id = Number(new URL(request.url()).pathname.split("/").pop());
+      const index = peopleList.findIndex((person) => person.id === id);
+      if (index < 0) return { status: 404 };
+      // A failing override must leave the person in place.
+      if (!overrides.deletePerson?.status) peopleList.splice(index, 1);
+      return { status: 204, body: undefined };
+    })(route);
+  });
+
   await page.route(
     /\/user\/\d+\/gift\/person\/\d+$/,
     handle("addGift", (request, body) => {
@@ -128,6 +141,28 @@ export async function mockApi(page, overrides = {}) {
       const added = { id: nextId(allGifts, 200), ...body };
       person.gifts.push(added);
       return { status: 201, body: added };
+    }),
+  );
+
+  // Update a gift's status (purchased/updated stage)
+  await page.route(
+    /\/user\/\d+\/gift\/\d+\/status$/,
+    handle("updateGiftStatus", (request, body) => {
+      const pathParts = new URL(request.url()).pathname.split("/");
+      const giftId = Number(pathParts[4]);
+
+      for (const person of peopleList) {
+        const gift = person.gifts.find((g) => g.id === giftId);
+        if (gift) {
+          if (gift.status) {
+            gift.status.stage = body?.stage ?? gift.status.stage;
+          } else {
+            gift.status = { stage: body?.stage ?? "updated" };
+          }
+          return { status: 200, body: gift };
+        }
+      }
+      return { status: 404 };
     }),
   );
 

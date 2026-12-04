@@ -94,7 +94,10 @@ public class AuthResource {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        if (uRepo.findByEmail(form.email).isPresent()){
+        // Login strips the email, so store and compare it the same way.
+        String email = form.email.strip();
+
+        if (uRepo.findByEmail(email).isPresent()){
             log.info("User attempted to create user with an email already in use");
             return Response.status(Response.Status.CONFLICT).build();
         }
@@ -102,7 +105,7 @@ public class AuthResource {
         user = new User();
         user.setFirstName(form.firstName);
         user.setSurname(form.surname);
-        user.setEmail(form.email);
+        user.setEmail(email);
 
         try{
             String passwordHash = passwords.hash(form.password);

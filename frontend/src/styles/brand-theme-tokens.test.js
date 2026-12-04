@@ -22,3 +22,11 @@ it("defines every --tile-* and --card-* token the dark theme sets in the light t
   const missing = brandOnly.filter((name) => !light.has(name));
   expect(missing).toEqual([]);
 });
+
+// With no Carbon theme class on <body>, a token the light theme leaves out is undefined, and
+// anything coloured with it falls back to the inherited black (the dashboard card pictograms).
+// Dark gets it from Carbon's .cds--g100 class.
+it("defines --cds-text-on-color in the light theme", () => {
+  const light = customProperties(block(read("brand-theme.css"), ':root [data-carbon-theme="brand"]'));
+  expect(light).toContain("--cds-text-on-color");
+});

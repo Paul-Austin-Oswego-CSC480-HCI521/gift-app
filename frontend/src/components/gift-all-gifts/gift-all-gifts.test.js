@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { upcomingDates } from "../../mocks/upcoming-dates.js";
-import "./gift-upcoming-dates.js";
+import { allGifts } from "../../mocks/all-gifts.js";
+import "./gift-all-gifts.js";
 
 afterEach(() => {
   document.body.replaceChildren();
 });
 
 async function render(props = {}) {
-  const el = document.createElement("gift-upcoming-dates");
-  Object.assign(el, { dates: upcomingDates, ...props });
+  const el = document.createElement("gift-all-gifts");
+  Object.assign(el, { dates: allGifts, ...props });
   document.body.append(el);
   await el.updateComplete;
   return el;
@@ -22,11 +22,11 @@ const search = (el, value) => {
   return el.updateComplete;
 };
 
-describe("gift-upcoming-dates", () => {
+describe("gift-all-gifts", () => {
   it("renders the title, three metric tiles and the first page of rows", async () => {
     const el = await render();
 
-    expect(el.shadowRoot.querySelector("h1")).toHaveTextContent("Upcoming Dates");
+    expect(el.shadowRoot.querySelector("h1")).toHaveTextContent("All Gifts");
     expect(el.shadowRoot.querySelectorAll('gift-tile[type="metric"]')).toHaveLength(3);
     expect(tableRows(el)).toHaveLength(5);
   });

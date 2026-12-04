@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 for (const { name, path } of [
   { name: "People", path: "/people" },
   { name: "My Wishlist", path: "/my-wishlist" },
-  { name: "Upcoming Dates", path: "/upcoming-dates" },
+  { name: "All Gifts", path: "/all-gifts" },
   { name: "Full Preferences", path: "/full-preferences" },
   { name: "Gift People Profile", path: "/gift-people-profile" },
 ]) {

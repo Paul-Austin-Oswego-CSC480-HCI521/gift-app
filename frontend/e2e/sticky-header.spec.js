@@ -5,7 +5,7 @@ import { test, expect, signIn } from "./fixtures/index.js";
 const pages = [
   ["/dashboard", "dashboard-heading"],
   ["/people", "people-heading"],
-  ["/upcoming-dates", "upcoming-dates-heading"],
+  ["/all-gifts", "all-gifts-heading"],
   ["/my-wishlist", "my-wishlist-heading"],
   ["/full-preferences", "full-preferences-heading"],
   ["/quick-preferences", "quick-preferences-heading"],

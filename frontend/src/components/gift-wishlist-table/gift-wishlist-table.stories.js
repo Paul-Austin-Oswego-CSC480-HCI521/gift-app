@@ -1,8 +1,12 @@
 import { html } from "lit";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
-import { renderedForm, typeInto } from "../../../stories/helpers/shadow.js";
-import { wishlistItems as sampleItems } from "../../mocks/wishlist.js";
+import { clickButton, renderedForm, renderedModal, typeInto } from "../../../stories/helpers/shadow.js";
+import { toStatusLabel } from "../../api/gift-status.js";
+import { wishlistItems } from "../../mocks/wishlist.js";
 import "./gift-wishlist-table.js";
+
+// The mocks are shaped like the API; the table takes the status as a label.
+const sampleItems = wishlistItems.map((item) => ({ ...item, status: toStatusLabel(item.status) }));
 
 export default {
   title: "Custom Components/Wishlist Table",
@@ -38,19 +42,16 @@ export const AddItem = {
   play: async ({ canvasElement, args, step }) => {
     const { host, root } = await renderedForm(canvasElement, "gift-wishlist-table");
     await step("Open the editor and enter an item and price", async () => {
-      const add = root.querySelector(".toolbar > cds-button");
-      await add.updateComplete;
-      await userEvent.click(add.shadowRoot.querySelector("button"));
-      await host.updateComplete;
-      await typeInto(root.querySelector('[name="giftName"]'), "New board game");
-      await typeInto(root.querySelector('[name="value"]'), "29.99");
+      await clickButton(root.querySelector(".toolbar > cds-button"));
+      const { named } = await renderedModal(host);
+      await typeInto(named("giftName"), "New board game");
+      await typeInto(named("value"), "29.99");
     });
     await step("Save emits the item without directly calling an API", async () => {
-      const save = root.querySelector("cds-modal-footer cds-button:last-child");
-      await save.updateComplete;
-      await userEvent.click(save.shadowRoot.querySelector("button"));
+      const { testid } = await renderedModal(host);
+      await clickButton(testid("wishlist-editor-save-button"));
       await waitFor(() => expect(args.onSave).toHaveBeenCalledTimes(1));
-      expect(args.onSave.mock.calls[0][0].detail).toMatchObject({ giftName: "New board game", value: "29.99" });
+      expect(args.onSave.mock.calls[0][0].detail).toMatchObject({ giftName: "New board game", value: "29.99", priority: "Medium" });
       host.closeEditor();
     });
   },

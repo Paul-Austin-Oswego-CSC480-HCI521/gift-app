@@ -14,7 +14,7 @@ frontend/
 │   ├── app/                # boot.js / boot-authed.js: what every page loads first
 │   ├── pages/              # one script per page: only that page's wiring
 │   ├── components/
-│   │   ├── shared/         # app-wide gift-* components (header, side nav, modal, brand)
+│   │   ├── shared/         # app-wide gift-* components (header, side nav, modals, brand)
 │   │   └── gift-*/         # other components, one folder per tag
 │   ├── config/routes.js    # the list of page routes (side nav reads it)
 │   ├── api/  auth/         # backend fetch wrapper; token storage and the login guard
@@ -97,7 +97,8 @@ and its co-located story and test as a template. Prefer wrapping a Carbon web co
 hand-rolling one — see
 [src/components/shared/gift-nav-header/gift-nav-header.js](../src/components/shared/gift-nav-header/gift-nav-header.js).
 
-- **`shared/`** holds components used across the app (header, side nav, modal, brand). Put a new
+- **`shared/`** holds components used across the app (header, side nav, brand, the `gift-modal` shell and
+  `gift-add-person-modal`). Put a new
   component here when more than one page uses it.
 - A component used by a single feature may sit in its own group folder (for example `components/wishlist/gift-wish-card/`).
   Any folder not named `gift-*` is treated as a group, and `npm run lint:carbon` looks inside it.

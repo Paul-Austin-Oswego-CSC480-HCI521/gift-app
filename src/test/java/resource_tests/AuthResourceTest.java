@@ -239,6 +239,34 @@ public class AuthResourceTest {
     }
 
     @Test
+    public void signup_stripsSpacesAroundTheEmail() {
+        String email = "signup@example.test";
+        when(users.findByEmail(email)).thenReturn(Optional.empty());
+        when(users.save(any(User.class))).thenAnswer(invocation -> {
+            User signup = invocation.getArgument(0);
+            assertEquals(email, signup.getEmail());
+            signup.setId(42);
+            return signup;
+        });
+        when(tokens.mintAccessToken(42, List.of("user"), email)).thenReturn("test-token");
+
+        var form = new AuthResource.SignupForm("First", "Last", "  " + email + " ", null, PASSWORD);
+        try (Response response = resource.signup(form)) {
+            assertEquals(201, response.getStatus());
+        }
+        verify(users).findByEmail(email);
+    }
+
+    @Test
+    public void signup_existingEmailWithSpaces_409() {
+        var form = new AuthResource.SignupForm("First", "Last", " " + EMAIL + " ", null, PASSWORD);
+        try (Response response = resource.signup(form)) {
+            assertEquals(409, response.getStatus());
+        }
+        verify(users, never()).save(any(User.class));
+    }
+
+    @Test
     public void signup_duplicateEmailWithoutUsername_409() {
         var form = new AuthResource.SignupForm("First", "Last", EMAIL, null, PASSWORD);
         try (Response response = resource.signup(form)) {
