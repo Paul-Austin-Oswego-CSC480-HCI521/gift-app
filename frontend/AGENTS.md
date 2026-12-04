@@ -112,7 +112,7 @@ Never hand-roll these. Use the Carbon equivalent:
 | link | `cds-link` |
 | header and top navigation | `cds-header`, `cds-header-nav`, `cds-header-nav-item` |
 | side navigation | `cds-side-nav`, `cds-side-nav-items`, `cds-side-nav-link`, `cds-side-nav-divider` |
-| modal / dialog | `cds-modal` (`cds-modal-header`, `cds-modal-body`) |
+| modal / dialog | `gift-modal`, our shell around `cds-modal` ([how](docs/carbon-conventions.md#modals)) |
 | card / surface | `cds-tile` |
 | tag / badge | `cds-tag` |
 | table | `cds-table`, `cds-data-table` |
@@ -132,6 +132,10 @@ A `gift-*` component is a Lit element whose template is mostly `cds-*` elements.
 `cds-inline-notification`, and add only what Carbon does not: validation rules, state, and a
 domain event (`login-submit`).
 
+- **Dialogs:** build every one on `gift-modal` (pass `heading`, `.fields`, `.saving`; listen for
+  `item-submit` and `modal-closed`). Never put a `cds-modal` in a feature component. Fields render in
+  the shell's shadow root, so read [docs/carbon-conventions.md#modals](docs/carbon-conventions.md#modals)
+  first.
 - Import each Carbon component from its own path (`@carbon/web-components/es/components/button/index.js`).
   Never import the package root.
 - Put behavior in the component (validation, state, events). Put visual decisions in tokens.
@@ -219,7 +223,8 @@ components with nothing of ours on top. Logic that needs no browser goes in `<ta
 - Assert on our component's own state and events (`host.open`, `invalidText`, `args.onX`), not just Carbon's.
 - Scope any axe exemption to the one story that needs it.
 
-Copy from `gift-login-form.stories.js`, `gift-modal.stories.js` and `gift-dashboard.stories.js`. Details:
+Copy from `gift-login-form.stories.js`, `gift-modal.stories.js`, `gift-add-gift-modal.stories.js` and
+`gift-dashboard.stories.js`. Details:
 `docs/carbon-conventions.md#interactive-stories-play-functions`.
 
 ## Required for every component
@@ -257,10 +262,10 @@ saying why. See `gift-login-form.stories.js`. Don't turn off other rules or exem
 **Carbon radios (`cds-radio-button-group` / `cds-radio-button`):** Carbon renders
 `aria-readonly="false"` on the fieldset and each radio input, which axe's `aria-allowed-attr` rule
 rejects (3 violations per group). We can't change it from outside the shadow root. In any story that
-renders a radio group (including via `gift-modal`), disable only `aria-allowed-attr` with
+renders a radio group (including inside a `gift-modal`), disable only `aria-allowed-attr` with
 `parameters.a11y.config.rules` **and** set `parameters.happo.targets: ["chrome-large"]`, because
-Happo's `accessibility` target (run locally with `npm run happo:a11y`, not in CI) ignores the a11y config. Copy `carbonRadioAriaReadonly` from
-`gift-modal.stories.js`. Renaming or adding a story shows these as "new" violations in Happo until
+Happo's `accessibility` target (run locally with `npm run happo:a11y`, not in CI) ignores the a11y config. Import `carbonRadioAriaReadonly` from
+`stories/helpers/a11y.js`. Renaming or adding a story shows these as "new" violations in Happo until
 the exemption is on it.
 
 `npm run lint:carbon` fails if a component imports neither a Carbon component nor another `gift-*`
