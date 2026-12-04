@@ -11,8 +11,8 @@ import "@carbon/web-components/es/components/checkbox/index.js";
 import "@carbon/web-components/es/components/popover/index.js";
 import "@carbon/web-components/es/components/notification/index.js";
 
-// Temporary metadata only: these fields do not exist in the wishlist API yet.
-export const previewMetadata = { priority: "Medium", status: "Wanted", added: "" };
+// Defaults for a new item, and for rows that have no value stored. The added date is not saved yet.
+export const itemDefaults = { priority: "Medium", status: "Wanted", added: "" };
 const priorities = ["High", "Medium", "Low"];
 const statuses = ["Wanted", "Received"];
 
@@ -20,6 +20,8 @@ export class WishlistTable extends LitElement {
   static properties = {
     items: { attribute: false }, loading: { type: Boolean }, saving: { type: Boolean }, listTitle: { type: String }, addButtonLabel: { type: String },
     error: { type: String }, saveError: { type: String },
+    // Set where the backend cannot store priority yet, so the editor says so.
+    priorityPreview: { type: Boolean, attribute: "priority-preview" },
     _query: { state: true }, _page: { state: true }, _pageSize: { state: true },
     _filters: { state: true }, _draftFilters: { state: true }, _filterOpen: { state: true },
     _draft: { state: true }, _errors: { state: true },
@@ -50,6 +52,7 @@ export class WishlistTable extends LitElement {
     this.listTitle = "My Wish List";
     this.addButtonLabel = "Add to My Wish List";
     this.items = []; this.loading = false; this.saving = false;
+    this.priorityPreview = false;
     this.error = ""; this.saveError = ""; this._query = "";
     this._page = 1; this._pageSize = 7; this._filters = []; this._draftFilters = [];
     this._filterOpen = false; this._draft = null; this._errors = {};
@@ -58,14 +61,14 @@ export class WishlistTable extends LitElement {
     const query = this._query.trim().toLowerCase();
     const groups = [["priority", priorities], ["status", statuses]].map(([key, values]) =>
       [key, this._filters.filter(value => values.includes(value))]);
-    return this.items.map(item => ({ ...previewMetadata, ...item })).filter(item =>
+    return this.items.map(item => ({ ...itemDefaults, ...item })).filter(item =>
       item.giftName.toLowerCase().includes(query) &&
       groups.every(([key, selected]) => !selected.length || selected.includes(item[key])));
   }
   _edit(item = null) {
     this._opener = this.renderRoot.activeElement;
     this.saveError = ""; this._errors = {};
-    this._draft = { ...previewMetadata, giftName: "", value: "", ...item };
+    this._draft = { ...itemDefaults, giftName: "", value: "", ...item };
   }
   closeEditor() {
     if (this.saving) return;
@@ -83,7 +86,11 @@ export class WishlistTable extends LitElement {
     const invalid = Object.keys(this._errors).find(key => this._errors[key]);
     if (invalid) { this.renderRoot.querySelector(`[name="${invalid}"]`).focus(); return; }
     this.dispatchEvent(new CustomEvent("wishlist-save", {
-      detail: { ...this._draft, giftName, value }, bubbles: true, composed: true,
+      detail: {
+        ...this._draft, giftName, value,
+        priority: priorities.includes(this._draft.priority) ? this._draft.priority : itemDefaults.priority,
+      },
+      bubbles: true, composed: true,
     }));
   }
   _setField(key, value) { this._draft = { ...this._draft, [key]: value }; }
@@ -118,11 +125,13 @@ export class WishlistTable extends LitElement {
           helper-text="Enter a price such as 25.00." ?disabled=${this.saving}
           ?invalid=${Boolean(this._errors.value)} invalid-text=${this._errors.value || ""}
           @input=${event => this._setField("value", event.target.value)}></cds-text-input>
-        ${this._select("Priority (preview)", "priority", priorities)}
-        ${this._select("Status (preview)", "status", statuses)}
+        ${this._select(this.priorityPreview ? "Priority (preview)" : "Priority", "priority", priorities)}
+        ${this._select("Status", "status", statuses)}
         <cds-text-input data-testid="wishlist-editor-added-input" name="added" label="Added (preview)" type="date" .value=${this._draft.added}
           ?disabled=${this.saving} @input=${event => this._setField("added", event.target.value)}></cds-text-input>
-        <p class="note">Priority, status, and added date are preview data for this session only. Only the item and price are saved.</p>
+        <p class="note">${this.priorityPreview
+          ? "Priority and added date are preview only and are not saved yet."
+          : "The added date is not saved yet. It is cleared when you leave the page."}</p>
         ${this.saveError ? html`<cds-inline-notification open data-testid="wishlist-editor-error-banner" kind="error" title="Could not save item"
           subtitle=${this.saveError} hide-close-button></cds-inline-notification>` : nothing}
       </div></cds-modal-body>

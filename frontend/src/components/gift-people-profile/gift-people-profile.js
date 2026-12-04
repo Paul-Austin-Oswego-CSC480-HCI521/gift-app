@@ -1,10 +1,13 @@
 
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, nothing } from "lit";
+import "@carbon/web-components/es/components/button/index.js";
+import "@carbon/web-components/es/components/modal/index.js";
 import "@carbon/web-components/es/components/link/index.js";
 import "@carbon/web-components/es/components/notification/index.js";
 import "../gift-wishlist-table/gift-wishlist-table.js";
 import { pageContentStyles } from "../../styles/page-content.js";
 import { notificationTheme } from "../../styles/notification-theme.js";
+import { toStatusLabel } from "../../api/gift-status.js";
 
 const normalize = (value) =>
   String(value ?? "")
@@ -104,6 +107,9 @@ export class GiftingPeopleProfile extends LitElement {
     saving: { type: Boolean },
     saveError: { type: String },
     saveSuccess: { type: String },
+    deleting: { type: Boolean },
+    deleteError: { type: String },
+    _confirmingDelete: { state: true },
   };
 
   static styles = [
@@ -203,6 +209,10 @@ export class GiftingPeopleProfile extends LitElement {
         margin: 0 0 1rem;
       }
 
+      .danger-zone {
+        margin-block-start: var(--cds-spacing-06, 1.5rem);
+      }
+
       .note {
         font-size: 0.8rem;
         color: var(--cds-text-secondary);
@@ -218,6 +228,53 @@ export class GiftingPeopleProfile extends LitElement {
     this.saving = false;
     this.saveError = "";
     this.saveSuccess = "";
+    this.deleting = false;
+    this.deleteError = "";
+    this._confirmingDelete = false;
+  }
+
+  openDeleteDialog() {
+    this.deleteError = "";
+    this._confirmingDelete = true;
+  }
+
+  async closeDeleteDialog() {
+    if (this.deleting) return;
+    this._confirmingDelete = false;
+    await this.updateComplete;
+    this.renderRoot.querySelector(".danger-zone cds-button")?.focus();
+  }
+
+  _confirmDelete() {
+    if (this.deleting) return;
+    this.dispatchEvent(new CustomEvent("person-delete", { bubbles: true, composed: true }));
+  }
+
+  _renderDeleteDialog() {
+    if (!this._confirmingDelete) return nothing;
+    return html`
+      <cds-modal open data-testid="people-profile-delete-modal" aria-label="Delete person"
+        ?prevent-close=${this.deleting} @cds-modal-closed=${() => this.closeDeleteDialog()}>
+        <cds-modal-header>
+          <cds-modal-close-button ?disabled=${this.deleting}></cds-modal-close-button>
+          <cds-modal-heading>Delete ${this.personName}?</cds-modal-heading>
+        </cds-modal-header>
+        <cds-modal-body>
+          <p>This also deletes every gift on their list. It cannot be undone.</p>
+          <div class="live-region" aria-live="polite">
+            ${this.deleteError ? html`<cds-inline-notification open role="group" hide-close-button
+              data-testid="people-profile-delete-error" kind="error" title="Not deleted"
+              subtitle=${this.deleteError}></cds-inline-notification>` : nothing}
+          </div>
+        </cds-modal-body>
+        <cds-modal-footer>
+          <cds-button data-testid="people-profile-delete-cancel-button" kind="secondary" data-modal-primary-focus
+            ?disabled=${this.deleting} @click=${() => this.closeDeleteDialog()}>Cancel</cds-button>
+          <cds-button data-testid="people-profile-delete-confirm-button" kind="danger"
+            ?disabled=${this.deleting} @click=${this._confirmDelete}>${this.deleting ? "Deleting…" : "Delete person"}</cds-button>
+        </cds-modal-footer>
+      </cds-modal>
+    `;
   }
 
   // The table lives in this shadow root, so the page script cannot reach it through the
@@ -350,7 +407,8 @@ preference(...keys) {
       `;
     }
 
-    if (this.error) {
+    // With no person there is nothing else to show. A failed refresh keeps what is already loaded.
+    if (this.error && !this.person) {
       return html`
         <p role="alert" data-testid="people-profile-error-message">
           ${this.error}
@@ -365,29 +423,11 @@ preference(...keys) {
 
     
     const items = gifts.map((gift) => {
-      const rawStatus = gift.status;
-
-      const stage =
-        typeof rawStatus === "string"
-          ? rawStatus
-          : rawStatus?.stage ??
-            rawStatus?.name ??
-            rawStatus?.label ??
-            rawStatus?.status;
-
-      const status =
-        ["purchased", "gifted", "received"].includes(
-          String(stage ?? "").toLowerCase()
-        )
-          ? "Received"
-          : "Wanted";
-
       return {
         ...gift,
         giftName: gift.giftName ?? gift.name ?? "",
         value: gift.value ?? gift.price ?? 0,
-        status:
-          typeof status === "string" ? status : "Wanted",
+        status: toStatusLabel(gift.status),
       };
     });
 
@@ -459,24 +499,45 @@ preference(...keys) {
 
       
       <section class="wishlist" data-testid="people-profile-wishlist" aria-label="Person gift list">
-        ${this.saveSuccess
-          ? html`<cds-inline-notification
-              open
-              data-testid="people-profile-save-success"
-              kind="success"
-              title="Gift added"
-              subtitle=${this.saveSuccess}
-              @cds-notification-closed=${() => { this.saveSuccess = ""; }}
-            ></cds-inline-notification>`
-          : ""}
+        <div class="live-region" aria-live="polite" data-testid="people-profile-live-region">
+          ${this.error
+            ? html`<cds-inline-notification
+                open
+                role="group"
+                data-testid="people-profile-refresh-error"
+                kind="error"
+                title="Could not refresh"
+                subtitle=${this.error}
+                @cds-notification-closed=${() => { this.error = ""; }}
+              ></cds-inline-notification>`
+            : nothing}
+          ${this.saveSuccess
+            ? html`<cds-inline-notification
+                open
+                role="group"
+                data-testid="people-profile-save-success"
+                kind="success"
+                title="Gift added"
+                subtitle=${this.saveSuccess}
+                @cds-notification-closed=${() => { this.saveSuccess = ""; }}
+              ></cds-inline-notification>`
+            : nothing}
+        </div>
         <gift-wishlist-table
           ?saving=${this.saving}
           .saveError=${this.saveError}
           .items=${items}
           .listTitle=${`${this.personName}'s list`}
           .addButtonLabel=${"Add to Gift"}
+          priority-preview
         ></gift-wishlist-table>
       </section>
+
+      <div class="danger-zone">
+        <cds-button data-testid="people-profile-delete-button" kind="danger-tertiary"
+          @click=${this.openDeleteDialog}>Delete person</cds-button>
+      </div>
+      ${this._renderDeleteDialog()}
     `;
   }
 }

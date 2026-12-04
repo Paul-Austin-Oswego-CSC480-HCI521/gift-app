@@ -13,7 +13,7 @@ import "@carbon/web-components/es/components/notification/index.js";
 import "../../../styles/brand-theme.css";
 import "../../../styles/carbon-shape-overrides.js";
 import "../../../styles/carbon-font-overrides.js";
-import { apiFetch } from "../../../api/client.js";
+import { postOnce } from "../../../api/idempotency.js";
 import { getUserId } from "../../../auth/token-store.js";
 
 const STAGES = {
@@ -177,18 +177,14 @@ export class GiftAddGiftModal extends LitElement {
 
     try {
     //Send a json out to database
-      await apiFetch(`/user/${getUserId()}/gift/person/${this._personId}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name,
-              type: "gift",
-              link,
-              quantity,
-              status: { stage: STAGES[status] ?? status },
-              occasion: occasion ? { name: occasion } : undefined,
-            }),
-          });
+      await postOnce(`/user/${getUserId()}/gift/person/${this._personId}`, {
+        name,
+        type: "gift",
+        link,
+        quantity,
+        status: { stage: STAGES[status] ?? status },
+        occasion: occasion ? { name: occasion } : undefined,
+      });
     //Success, package sent to backend
       this.dispatchEvent(
         new CustomEvent("gift-added", { bubbles: true, composed: true })

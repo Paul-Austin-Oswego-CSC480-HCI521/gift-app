@@ -36,7 +36,8 @@ public class Gift {
     private Person person;
 
     @Column(name="gift_price")
-    private double price;
+    private Double price;
+
     public Gift(){}
 
     //get
@@ -61,6 +62,9 @@ public class Gift {
     public GiftStatus getStatus() {
         return status;
     }
+    public Double getPrice() {
+        return price;
+    }
 
     //set
     public void setName(String name) {
@@ -83,6 +87,9 @@ public class Gift {
     }
     public void setStatus(GiftStatus status) {
         this.status = status;
+    }
+    public void setPrice(Double price) {
+        this.price = price;
     }
 
 }

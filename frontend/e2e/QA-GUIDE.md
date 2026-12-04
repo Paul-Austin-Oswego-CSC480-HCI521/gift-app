@@ -166,6 +166,8 @@ These are the end-to-end user workflows QA owns. Do them in this order, easiest 
 steps, add the **Check** (step 5 above), then save it as in Part 2. Use the **File** name as the file
 name. Several rows ask for more than one test: make one file or one `test(...)` for each.
 
+Some related checks already exist: `people.spec.js` (repeated clicks, Enter, a failed save or load), `wishlist.spec.js` (rapid and failed saves) and `people-profile.spec.js` (gift priority, deleting a person).
+
 **Important:** Every test here uses the code block your terminal prints. When you run `npm run record -- login`, use *that* block; when you run `npm run record -- people`, use *that* block. Do not reuse a block from a different scenario or the example in Part 2.
 
 Every test here runs against the fake server, so it works any time. To see all scenario names, run

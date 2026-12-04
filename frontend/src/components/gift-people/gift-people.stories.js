@@ -59,3 +59,26 @@ export const AddPerson = {
     });
   },
 };
+
+export const LoadFailed = {
+  render: () => html`<gift-people .people=${[]} .loadFailed=${true} .error=${"Could not load your people."}></gift-people>`,
+  play: async ({ canvasElement }) => {
+    const { root } = await renderedForm(canvasElement, "gift-people");
+    expect(root.querySelector('[data-testid="people-retry-button"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="people-empty-message"]')).toBeNull();
+  },
+};
+
+export const EnterSaves = {
+  play: async ({ canvasElement, args, step }) => {
+    const { host, root } = await renderedForm(canvasElement, "gift-people");
+    await step("Enter in a field saves the person", async () => {
+      host.openForm();
+      await host.updateComplete;
+      await typeInto(root.querySelector('[name="firstName"]'), "Ada");
+      await typeInto(root.querySelector('[name="lastName"]'), "Lovelace");
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(args.onAddPerson).toHaveBeenCalledTimes(1));
+    });
+  },
+};

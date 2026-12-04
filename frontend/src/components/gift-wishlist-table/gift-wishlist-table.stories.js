@@ -1,8 +1,12 @@
 import { html } from "lit";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { renderedForm, typeInto } from "../../../stories/helpers/shadow.js";
-import { wishlistItems as sampleItems } from "../../mocks/wishlist.js";
+import { toStatusLabel } from "../../api/gift-status.js";
+import { wishlistItems } from "../../mocks/wishlist.js";
 import "./gift-wishlist-table.js";
+
+// The mocks are shaped like the API; the table takes the status as a label.
+const sampleItems = wishlistItems.map((item) => ({ ...item, status: toStatusLabel(item.status) }));
 
 export default {
   title: "Custom Components/Wishlist Table",
@@ -50,7 +54,7 @@ export const AddItem = {
       await save.updateComplete;
       await userEvent.click(save.shadowRoot.querySelector("button"));
       await waitFor(() => expect(args.onSave).toHaveBeenCalledTimes(1));
-      expect(args.onSave.mock.calls[0][0].detail).toMatchObject({ giftName: "New board game", value: "29.99" });
+      expect(args.onSave.mock.calls[0][0].detail).toMatchObject({ giftName: "New board game", value: "29.99", priority: "Medium" });
       host.closeEditor();
     });
   },

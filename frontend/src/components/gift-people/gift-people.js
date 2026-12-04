@@ -22,6 +22,7 @@ export class GiftPeople extends LitElement {
     formError: { state: true },
     search: { type: String },
     showForm: { type: Boolean },
+    loadFailed: { type: Boolean },
   };
 
   static styles = [
@@ -101,6 +102,7 @@ export class GiftPeople extends LitElement {
     this.formError = "";
     this.search = "";
     this.showForm = false;
+    this.loadFailed = false;
   }
 
   get filteredPeople() {
@@ -124,6 +126,35 @@ export class GiftPeople extends LitElement {
   closeForm() {
     this.showForm = false;
     this.formError = "";
+    this.focusAddButton();
+  }
+
+  // Controls that disappear (the form, a dismissed banner, Retry) would otherwise drop focus on the
+  // page body, so send it back to Add Person.
+  async focusAddButton() {
+    await this.updateComplete;
+    this.renderRoot.querySelector(".toolbar cds-button")?.focus();
+  }
+
+  _dismiss(key) {
+    this[key] = "";
+    this.focusAddButton();
+  }
+
+  _retry() {
+    this.focusAddButton();
+    this.dispatchEvent(new CustomEvent("people-reload", { bubbles: true, composed: true }));
+  }
+
+  _submitOnEnter(event) {
+    if (
+      event.key === "Enter" &&
+      !event.defaultPrevented &&
+      !event.isComposing &&
+      event.target.localName === "cds-text-input"
+    ) {
+      this.submitPerson(event);
+    }
   }
 
   submitPerson(event) {
@@ -174,9 +205,10 @@ export class GiftPeople extends LitElement {
         <cds-search
           data-testid="people-search-input"
           label-text="Search for people"
+          close-button-label-text="Clear search"
           placeholder="Search for people"
           .value=${this.search}
-          @input=${(event) => { this.search = event.target.value ?? ""; }}
+          @cds-search-input=${(event) => { this.search = event.detail.value; }}
         ></cds-search>
         <cds-button data-testid="people-add-button" @click=${this.openForm}>
           Add Person ${iconLoader(Add16, { slot: "icon" })}
@@ -185,7 +217,7 @@ export class GiftPeople extends LitElement {
       </header>
 
       ${this.showForm ? html`
-        <form class="form" data-testid="people-add-form" @submit=${this.submitPerson}>
+        <form class="form" data-testid="people-add-form" @submit=${this.submitPerson} @keydown=${this._submitOnEnter}>
           <h2>Add Person</h2>
           <cds-text-input data-testid="people-first-name-input" name="firstName" label="First Name" required></cds-text-input>
           <cds-text-input data-testid="people-last-name-input" name="lastName" label="Last Name" required></cds-text-input>
@@ -194,21 +226,31 @@ export class GiftPeople extends LitElement {
             <cds-button data-testid="people-save-button" type="submit" button-type="submit" ?disabled=${this.saving} @click=${this.submitPerson}>${this.saving ? "Saving…" : "Save Person"}</cds-button>
             <cds-button data-testid="people-cancel-button" kind="secondary" type="button" ?disabled=${this.saving} @click=${this.closeForm}>Cancel</cds-button>
           </div>
-          ${this.formError ? html`
-            <cds-inline-notification open data-testid="people-form-error" kind="error" title="Error" subtitle=${this.formError}
-              @cds-notification-closed=${() => { this.formError = ""; }}></cds-inline-notification>
-          ` : nothing}
+          <div class="live-region" aria-live="polite">
+            ${this.formError ? html`
+              <cds-inline-notification open role="group" data-testid="people-form-error" kind="error" title="Error" subtitle=${this.formError}
+                @cds-notification-closed=${() => { this.formError = ""; }}></cds-inline-notification>
+            ` : nothing}
+          </div>
         </form>
       ` : nothing}
 
-      ${this.error ? html`
-        <cds-inline-notification open data-testid="people-error-banner" kind="error" title="Error" subtitle=${this.error}
-          @cds-notification-closed=${() => { this.error = ""; }}></cds-inline-notification>
-      ` : nothing}
+      <div class="live-region" aria-live="polite" data-testid="people-live-region">
+        ${this.error ? html`
+          <cds-inline-notification open role="group" data-testid="people-error-banner" kind="error" title="Error" subtitle=${this.error}
+            @cds-notification-closed=${() => this._dismiss("error")}></cds-inline-notification>
+        ` : nothing}
 
-      ${this.success ? html`
-        <cds-inline-notification open data-testid="people-success-banner" kind="success" title="Success" subtitle=${this.success}
-          @cds-notification-closed=${() => { this.success = ""; }}></cds-inline-notification>
+        ${this.success ? html`
+          <cds-inline-notification open role="group" data-testid="people-success-banner" kind="success" title="Success" subtitle=${this.success}
+            @cds-notification-closed=${() => this._dismiss("success")}></cds-inline-notification>
+        ` : nothing}
+      </div>
+
+      ${this.loadFailed && !this.loading ? html`
+        <div>
+          <cds-button data-testid="people-retry-button" kind="tertiary" @click=${this._retry}>Retry loading people</cds-button>
+        </div>
       ` : nothing}
 
       ${this.loading ? html`<div role="status" aria-live="polite" data-testid="people-loading">
@@ -224,7 +266,7 @@ export class GiftPeople extends LitElement {
           `)}
           <gift-tile type="add" data-testid="people-add-tile" add-label="Add person" @gift-tile-add=${this.openForm}></gift-tile>
         </div>
-        ${this.filteredPeople.length === 0 ? html`
+        ${this.filteredPeople.length === 0 && !(this.loadFailed && !this.people?.length) ? html`
           <p class="message" data-testid="people-empty-message">${this.search ? "No matching people found." : "No people yet. Add your first person."}</p>
         ` : nothing}
       ` : nothing}

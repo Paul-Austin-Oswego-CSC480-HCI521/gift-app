@@ -73,7 +73,8 @@ dashboard.addEventListener("add-gift", () => {
   addGiftModal.open = true;
 });
 dashboard.addEventListener("add-person", () => {
-  window.location.assign(routes.people.path);
+  // The People page opens its add form when asked to.
+  window.location.assign(`${routes.people.path}?add=1`);
 });
 dashboard.addEventListener("add-date", () => {
   window.location.assign(routes.gifts.path);

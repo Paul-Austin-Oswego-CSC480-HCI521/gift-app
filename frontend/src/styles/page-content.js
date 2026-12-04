@@ -36,6 +36,13 @@ export const pageContentStyles = css`
     background: var(--page-background, var(--cds-background));
   }
 
+  /* A live region stays in the DOM so screen readers hear what is added to it. While it is empty,
+     take it out of the flow so the host's gap is not doubled. (display: none would stop it being
+     announced.) */
+  .live-region:not(:has(*)) {
+    position: absolute;
+  }
+
   h1 {
     margin: 0;
     font-family: var(--font-family-heading);

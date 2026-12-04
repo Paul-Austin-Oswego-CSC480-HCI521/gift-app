@@ -153,9 +153,9 @@ CSS class or text. Do not rename an existing id without checking which tests use
 ## Mocking the API
 
 `mockApi(page)` already runs for every test. It mocks every endpoint the frontend calls: login, signup,
-the user, the people list, one person, add person, add gift, the wishlist and preferences. Responses reuse
+the user, the people list, one person, add person, delete person, add gift, the wishlist and preferences. Responses reuse
 the Storybook data in `src/mocks/` (`dashboard-user.js`, `people.js`, `person-gifts.js`, `wishlist.js`,
-`preferences.js`). Writes (POST, PUT) change an in-memory copy for that test, so after adding a person the
+`preferences.js`). Writes (POST, PUT, DELETE) change an in-memory copy for that test, so after adding a person the
 list reloads with them. Nothing is saved anywhere else.
 
 The mock data is checked against the backend in CI. `../../api-shapes.json` lists the fields each
@@ -182,6 +182,7 @@ test("shows the error banner when login fails", async ({ page }) => {
 | `user` | `GET /user/:id` (the dashboard) |
 | `people`, `addPerson` | `GET` and `POST /user/:id/person` |
 | `person` | `GET /user/:id/person/:pid` (the profile) |
+| `deletePerson` | `DELETE /user/:id/person/:pid` |
 | `addGift` | `POST /user/:id/gift/person/:pid` |
 | `wishlist`, `saveWishlistItem` | `GET /user/:id/wished_items`, and `POST` or `PUT` to save |
 | `preferences` | `GET /user/:id/preferences` |

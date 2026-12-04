@@ -28,7 +28,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  *
  * Pass an override per endpoint as { status, body, delay } (delay is in milliseconds). Any part you
  * leave out keeps its default. Keys:
- *   login, signup, logout, user, people (GET list), person (GET one), addPerson, addGift,
+ *   login, signup, logout, user, people (GET list), person (GET one), addPerson, deletePerson, addGift,
  *   wishlist (GET list), saveWishlistItem, preferences (GET),
  *   createPreferences (POST, the first save), savePreferences (PUT, later saves)
  * Examples:
@@ -117,6 +117,19 @@ export async function mockApi(page, overrides = {}) {
       return found ? { body: found } : { status: 404 };
     }),
   );
+
+  // DELETE /person/:pid is registered after the GET route, so it runs first and passes others on.
+  await page.route(/\/user\/\d+\/person\/\d+$/, async (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    return handle("deletePerson", (request) => {
+      const id = Number(new URL(request.url()).pathname.split("/").pop());
+      const index = peopleList.findIndex((person) => person.id === id);
+      if (index < 0) return { status: 404 };
+      // A failing override must leave the person in place.
+      if (!overrides.deletePerson?.status) peopleList.splice(index, 1);
+      return { status: 204, body: undefined };
+    })(route);
+  });
 
   await page.route(
     /\/user\/\d+\/gift\/person\/\d+$/,

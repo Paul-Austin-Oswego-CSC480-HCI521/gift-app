@@ -1,6 +1,7 @@
 // People page: loads the signed-in user's people into <gift-people> and saves new ones.
 import "../app/boot-authed.js";
 import { apiFetch } from "../api/client.js";
+import { postOnce } from "../api/idempotency.js";
 import "../components/gift-people/gift-people.js";
 import {
   getUserId,
@@ -13,6 +14,7 @@ let saveInFlight = false;
 async function loadPeople() {
   peoplePage.loading = true;
   peoplePage.error = "";
+  peoplePage.loadFailed = false;
 
   try {
     const data = await apiFetch(`/user/${encodeURIComponent(getUserId())}/person`);
@@ -25,7 +27,8 @@ async function loadPeople() {
       return;
     }
 
-    peoplePage.error = error.message;
+    peoplePage.error = `Could not load your people: ${error.message}`;
+    peoplePage.loadFailed = true;
   } finally {
     peoplePage.loading = false;
   }
@@ -43,21 +46,12 @@ async function addPerson(event) {
 
   let saved = false;
   try {
-    await apiFetch(
-      `/user/${encodeURIComponent(getUserId())}/person`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          email: email?.trim() || null,
-          fullName: `${firstName} ${lastName}`,
-        }),
-      }
-    );
+    await postOnce(`/user/${encodeURIComponent(getUserId())}/person`, {
+      firstName,
+      lastName,
+      email: email?.trim() || null,
+      fullName: `${firstName} ${lastName}`,
+    });
     saved = true;
   } catch (error) {
     if (error.status === 401) {
