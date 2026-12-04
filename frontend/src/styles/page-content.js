@@ -14,6 +14,28 @@ export const pageContentStyles = css`
     color: var(--cds-text-primary);
   }
 
+  /* Page title and its controls stay in view under the fixed cds-header (3rem) while the page
+     scrolls. The negative margin and matching padding pull the opaque background up over
+     .page-main's 2rem padding, so the box starts exactly where .page-main's content area
+     would, 3rem down. top: 3rem equals that resting position, so the header never shifts when
+     it sticks: the title keeps its 2rem of room below the cds-header. */
+  .page-header {
+    position: sticky;
+    top: 3rem;
+    z-index: 100; /* above Carbon controls scrolling underneath (the search icon uses a small z-index), below cds-header and cds-side-nav (8000) */
+    display: flex;
+    flex-direction: column;
+    gap: var(--cds-spacing-07, 2rem);
+    margin-block: -2rem -0.5rem; /* the host's own gap supplies the space below at rest */
+    padding-block: 2rem 0.5rem;
+    /* Full-bleed: extend over .page-main's 2rem side padding so scrolling content never shows
+       beside the header. The extra width stays inside .page-main, so no horizontal scroll. */
+    margin-inline: -2rem;
+    padding-inline: 2rem;
+    box-sizing: border-box;
+    background: var(--page-background, var(--cds-background));
+  }
+
   h1 {
     margin: 0;
     font-family: var(--font-family-heading);

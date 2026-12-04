@@ -146,6 +146,7 @@ export class GiftPeople extends LitElement {
 
   render() {
     return html`
+      <header class="page-header">
       <h1 data-testid="people-heading">People</h1>
 
       <div class="toolbar">
@@ -160,6 +161,7 @@ export class GiftPeople extends LitElement {
           Add Person ${iconLoader(Add16, { slot: "icon" })}
         </cds-button>
       </div>
+      </header>
 
       ${this.showForm ? html`
         <form class="form" data-testid="people-add-form" @submit=${this.submitPerson}>

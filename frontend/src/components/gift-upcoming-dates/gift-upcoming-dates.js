@@ -188,7 +188,7 @@ export class GiftUpcomingDates extends LitElement {
     const visible = this._visibleDates();
 
     return html`
-      <h1 data-testid="upcoming-dates-heading">Upcoming Dates</h1>
+      <header class="page-header"><h1 data-testid="upcoming-dates-heading">Upcoming Dates</h1></header>
 
       <div role="status" aria-live="polite" data-testid="upcoming-dates-loading">
         ${this.loading

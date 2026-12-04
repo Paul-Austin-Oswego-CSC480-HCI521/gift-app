@@ -108,7 +108,7 @@ export class GiftDashboard extends LitElement {
     const { people, toBuy, dates } = this._derive();
 
     return html`
-      <h1 data-testid="dashboard-heading">Welcome!</h1>
+      <header class="page-header"><h1 data-testid="dashboard-heading">Welcome!</h1></header>
 
       <div role="status" aria-live="polite" data-testid="dashboard-loading">
         ${this.loading

@@ -11,14 +11,26 @@ async function renderNav(attrs = "") {
   return nav;
 }
 
+// The theme switcher's Carbon tooltips render a tick after the nav does. Carbon's tooltips listen for
+// document clicks and read their shadow slot, so let them finish rendering before a test clicks.
+async function settleThemeSwitcher(nav) {
+  const switcher = nav.querySelector("gift-theme-switcher");
+  await switcher.updateComplete;
+  const items = [...switcher.querySelectorAll("cds-content-switcher-item")];
+  await Promise.all(items.map((item) => item.updateComplete));
+  await Promise.all(
+    items.map((item) => item.shadowRoot?.querySelector("cds-tooltip")?.updateComplete)
+  );
+}
+
 const labels = (nav) =>
   [...nav.querySelectorAll("cds-side-nav-link")].map((link) => link.textContent.trim());
 
-it("is built on Carbon's side nav with an accessible name and all four links", async () => {
+it("is built on Carbon's side nav with an accessible name and all five links", async () => {
   const nav = await renderNav();
   expect(nav.querySelector("cds-side-nav")).toHaveAttribute("aria-label", "Gift App sidebar");
   expect(labels(nav)).toEqual([
-    "Dashboard", "My Wish List", "People", "Upcoming Dates",
+    "Dashboard", "My Wish List", "People", "Upcoming Dates", "Preferences",
   ]);
 });
 
@@ -37,24 +49,17 @@ it("keeps decorative icons out of the accessibility tree", async () => {
 
 it("navigates to the correct page when clicked", async () => {
   const nav = await renderNav();
+  await settleThemeSwitcher(nav);
 
   // Mock window.location so it doesn't try to actually redirect during the test
   const originalLocation = window.location;
   delete window.location;
   window.location = { href: "" };
 
-  const controls = [...nav.querySelectorAll("cds-side-nav-link, cds-button")];
+  const controls = [...nav.querySelectorAll("cds-side-nav-link")];
 
-  // Expected HTML file routes matching your component's navigation mapping
-  // Note: "All Gifts" and "Settings" have been removed from the navigation
-  const expectedRoutes = [
-    "/dashboard",
-    "/my-wishlist",
-    "/people",
-    "/upcoming-dates",
-    "/add-gift",
-    "/add-recipient"
-  ];
+  const expectedRoutes = ["/dashboard", "/my-wishlist", "/people", "/upcoming-dates", "/full-preferences"];
+  expect(controls).toHaveLength(expectedRoutes.length);
 
   for (let i = 0; i < controls.length; i++) {
     const control = controls[i];
@@ -67,4 +72,20 @@ it("navigates to the correct page when clicked", async () => {
 
   // Restore original window location object
   window.location = originalLocation;
+});
+
+it("pins the theme switcher below the links", async () => {
+  const nav = await renderNav();
+  const footer = nav.querySelector(".page-sidenav-footer");
+  expect(footer.querySelector("gift-theme-switcher")).not.toBeNull();
+  const items = nav.querySelector("cds-side-nav-items");
+  expect(items.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("marks Preferences active on the Full Preferences page", async () => {
+  const nav = await renderNav('active="preferences"');
+  const link = nav.querySelector('[data-testid="side-nav-preferences-link"]');
+  expect(link).toHaveAttribute("href", "/full-preferences");
+  expect(link).toHaveAttribute("active");
+  expect(link).toHaveAttribute("aria-current", "page");
 });

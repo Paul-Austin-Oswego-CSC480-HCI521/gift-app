@@ -35,6 +35,10 @@ page should need **no page CSS file and no `<style>`**:
    The component's own `css` should be small: a grid for the section and a few Figma-specific sizes
    (comment each one with its Figma value). If a rule would help a second page, put it in a shared
    module in `src/styles/` instead, as above.
+   Wrap the `<h1>` and the controls that should stay in view (search, Add button, breadcrumb, Save) in
+   `<header class="page-header">`. `pageContentStyles` makes it sticky under the fixed `cds-header` and
+   full width, so the title and controls do not scroll away. Do not restyle it per page; see
+   `docs/frontend-structure.md#sticky-page-header`.
 3. **The component only renders what it is given** (`loading`, `error`, and data as properties) and
    emits domain events. It does no `fetch`. This keeps stories and unit tests offline.
 4. **The page script does the I/O**: `import "../app/boot-authed.js"`, fetch with `apiFetch`, assign
@@ -149,7 +153,9 @@ domain event (`login-submit`).
   Copy the body tag from `pages/dashboard.html`:
   `<body data-carbon-theme="brand">`. Stories are the exception: the decorator in
   `.storybook/preview.js` wraps each one in a `<div>` with the theme class and attribute (and the
-  toolbar switches light/dark), so do not add them in a story.
+  toolbar switches light/dark/system), so do not add them in a story. In the app the theme is set
+  for you by `src/theme/theme.js` (sun / moon / auto icon switcher in the side nav; Light is the default, Auto follows the system): do not set
+  `cds--g100` or `brand-dark` in a page or component.
 - Headings use Outfit (`--font-family-heading`). `brand-theme.css` applies it to `h1`-`h6` and
   `cds--type-heading-*` in the page, but those rules cannot reach inside a shadow root: a `gift-*`
   component that renders its own heading must set `font-family: var(--font-family-heading)` (and
@@ -234,7 +240,9 @@ Run from `frontend/`:
 ```sh
 npm run lint:carbon     # Carbon-first + Carbon attribute checks, also runs in CI and must pass to merge
 npm run test:unit
-npm run test:storybook  # runs every story and its play function in a browser, includes accessibility checks
+npm run test:storybook  # runs every story and its play function in a browser
+npm run test:storybook:dark  # the same in the dark theme, and fails on color-contrast violations
+npm run test:e2e        # Playwright: the dark mode flow and axe color-contrast on every page in light and dark (e2e/theme.spec.js)
 npm run build
 ```
 
@@ -251,7 +259,7 @@ saying why. See `gift-login-form.stories.js`. Don't turn off other rules or exem
 rejects (3 violations per group). We can't change it from outside the shadow root. In any story that
 renders a radio group (including via `gift-modal`), disable only `aria-allowed-attr` with
 `parameters.a11y.config.rules` **and** set `parameters.happo.targets: ["chrome-large"]`, because
-Happo's `accessibility` target ignores the a11y config. Copy `carbonRadioAriaReadonly` from
+Happo's `accessibility` target (run locally with `npm run happo:a11y`, not in CI) ignores the a11y config. Copy `carbonRadioAriaReadonly` from
 `gift-modal.stories.js`. Renaming or adding a story shows these as "new" violations in Happo until
 the exemption is on it.
 

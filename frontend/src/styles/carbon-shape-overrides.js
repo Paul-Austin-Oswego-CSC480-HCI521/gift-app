@@ -46,13 +46,54 @@ sideNavSheet.replaceSync(`
   }
 `);
 
-const SHEETS = { "cds-side-nav": sideNavSheet };
+// cds-content-switcher-item left-aligns its label inside the button, on an element that exposes no
+// part. Centre it, so the sun, moon and auto icons sit in the middle of their sections. The :host() selector
+// matches the specificity of Carbon's own button rule, which a plain class selector would lose to.
+const contentSwitcherItemSheet = new CSSStyleSheet();
+contentSwitcherItemSheet.replaceSync(`
+  :host(cds-content-switcher-item) .cds--content-switcher-btn {
+    justify-content: center;
+    text-align: center;
+  }
+  /* Icon-only items wrap the button in a cds-tooltip; let it and its button fill the item. */
+  :host(cds-content-switcher-item) cds-tooltip {
+    display: block;
+    inline-size: 100%;
+  }
+  :host(cds-content-switcher-item) .cds--content-switcher-btn {
+    inline-size: 100%;
+  }
+`);
+
+// The tooltip's own popover container (an inline-block inside cds-tooltip's shadow root, which no
+// part reaches) is what sizes the icon-only button. Stretch it, only inside content switcher items.
+const switcherTooltipSheet = new CSSStyleSheet();
+switcherTooltipSheet.replaceSync(`
+  .cds--popover-container {
+    display: block;
+    inline-size: 100%;
+  }
+`);
+
+const SHEETS = {
+  "cds-side-nav": sideNavSheet,
+  "cds-content-switcher-item": contentSwitcherItemSheet,
+};
 
 function upgrade(element) {
   const root = element.shadowRoot;
   const elementSheet = SHEETS[element.localName] ?? sheet;
   if (root && !root.adoptedStyleSheets.includes(elementSheet)) {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, elementSheet];
+  }
+  if (element.localName === "cds-content-switcher-item") {
+    // The item renders its cds-tooltip after this runs, so wait for the first render.
+    element.updateComplete?.then(() => {
+      const tooltipRoot = element.shadowRoot?.querySelector("cds-tooltip")?.shadowRoot;
+      if (tooltipRoot && !tooltipRoot.adoptedStyleSheets.includes(switcherTooltipSheet)) {
+        tooltipRoot.adoptedStyleSheets = [...tooltipRoot.adoptedStyleSheets, switcherTooltipSheet];
+      }
+    });
   }
 }
 

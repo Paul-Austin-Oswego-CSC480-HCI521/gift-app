@@ -34,10 +34,13 @@ const pageColumn = "display: flex; flex-direction: column; min-height: 100vh; fl
 
 // cds-header and cds-side-nav are position:fixed, which would pin them to the Storybook
 // window instead of the story. A transformed ancestor becomes their containing block, so the
-// negative margin cancels the decorator's padding and the layout fills the frame.
+// outer frame (viewport height, transformed, clipped) holds them. The page scrolls inside an
+// inner element that is NOT their containing block, so on a long page the header and side nav
+// (and the sticky page header) stay in view, as they do in the real app. The negative margin
+// cancels the decorator's padding so the layout fills the frame.
 const frame = (content) => html`
-  <div style="margin: -1rem; min-height: 100vh; display: flex; flex-direction: column; transform: translateZ(0);">
-    ${content}
+  <div style="margin: -1rem; height: 100vh; overflow: hidden; transform: translateZ(0);">
+    <div style="height: 100%; overflow-y: auto;">${content}</div>
   </div>
 `;
 
@@ -191,7 +194,7 @@ export const QuickPreferences = {
 };
 
 export const FullPreferences = {
-  render: () => frame(html`<div style="${pageColumn}"><gift-nav-header product-name="Gift App"></gift-nav-header><gift-side-nav active="wishlist"></gift-side-nav><main class="page-main" aria-label="Gift preferences"><gift-full-preferences .values=${preferences}></gift-full-preferences></main></div>`),
+  render: () => frame(html`<div style="${pageColumn}"><gift-nav-header product-name="Gift App"></gift-nav-header><gift-side-nav active="preferences"></gift-side-nav><main class="page-main" aria-label="Gift preferences"><gift-full-preferences .values=${preferences}></gift-full-preferences></main></div>`),
 };
 
 // Person Profile page

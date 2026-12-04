@@ -35,7 +35,7 @@ export class WishlistTable extends LitElement {
     cds-search { flex: 1; min-width: min(12rem, 100%); }
     .scroll { overflow-x: auto; }
     cds-table, cds-pagination { min-width: 36rem; }
-    cds-table { --cds-layer: var(--card-background); --cds-layer-01: var(--card-background); }
+    cds-table { --cds-layer: var(--table-row-background); --cds-layer-01: var(--table-row-background); /* Carbon fills a hovered row with background-hover and draws its borders in layer-hover. */ --cds-background-hover: var(--card-hover-background); --cds-layer-hover: var(--card-hover-background); }
     .toolbar > cds-button { max-width: 100%; }
     .toolbar > cds-button::part(button) { min-inline-size: 0; white-space: normal; }
     .filter { padding: var(--cds-spacing-05, 1rem); min-width: 14rem; }
