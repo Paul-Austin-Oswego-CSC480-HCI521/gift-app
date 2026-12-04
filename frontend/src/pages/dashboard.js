@@ -2,7 +2,7 @@ import "../app/boot-authed.js";
 import { apiFetch } from "../api/client.js";
 import "../components/gift-dashboard/gift-dashboard.js";
 import "../components/shared/gift-modal/gift-modal.js";
-import { getAccessToken, getUserId, clearAccessToken } from "../auth/token-store.js";
+import { getUserId, clearAccessToken } from "../auth/token-store.js";
 import { routes } from "../config/routes.js";
 
 const dashboard = document.querySelector("gift-dashboard");
@@ -13,7 +13,7 @@ async function loadData() {
   dashboard.error = "";
 
   try {
-    const userData = await apiFetch(`/user/${getUserId()}`, { token: getAccessToken() });
+    const userData = await apiFetch(`/user/${encodeURIComponent(getUserId())}`);
     dashboard.user = userData;
 
     addGiftModal.people = userData.people ?? [];
@@ -51,7 +51,6 @@ async function toggleGift(event) {
       `/user/${encodeURIComponent(getUserId())}/gift/${encodeURIComponent(id)}/status`,
       {
         method: "PUT",
-        token: getAccessToken(),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stage: checked ? "purchased" : "updated" }),
       }
@@ -82,6 +81,6 @@ dashboard.addEventListener("add-date", () => {
 dashboard.addEventListener("dashboard-reload", loadData);
 addGiftModal.addEventListener("gift-added", loadData);
 
-if (getAccessToken() && getUserId()) {
+if (getUserId()) {
   loadData();
 }

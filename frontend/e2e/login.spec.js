@@ -11,6 +11,9 @@ test.describe("login", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByTestId("dashboard-page")).toBeVisible();
     await expect(page.getByTestId("dashboard-people-card")).toBeVisible();
+    const stored = await page.evaluate(() => ({ ...sessionStorage }));
+    expect(stored).toMatchObject({ userId: "1" });
+    expect(stored).not.toHaveProperty("accessToken");
   });
 
   test("shows an error banner when the credentials are wrong", async ({ page }) => {

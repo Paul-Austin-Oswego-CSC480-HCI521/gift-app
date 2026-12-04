@@ -3,7 +3,6 @@ import "../app/boot-authed.js";
 import "../components/gift-people-profile/gift-people-profile.js";
 import { apiFetch } from "../api/client.js";
 import {
-  getAccessToken,
   getUserId,
   clearAccessToken,
 } from "../auth/token-store.js";
@@ -35,7 +34,6 @@ async function handleGiftSave(event) {
     await apiFetch(
       `/user/${encodeURIComponent(getUserId())}/gift/person/${encodeURIComponent(personId)}`,
       {
-        token: getAccessToken(),
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -77,13 +75,10 @@ async function loadProfile() {
 
   try {
     const userId = getUserId();
-    const token = getAccessToken();
-
-    if (!userId || !token) return;
+    if (!userId) return;
 
     profile.person = await apiFetch(
-      `/user/${encodeURIComponent(userId)}/person/${encodeURIComponent(personId)}`,
-      { token }
+      `/user/${encodeURIComponent(userId)}/person/${encodeURIComponent(personId)}`
     );
 
     profile.error = "";

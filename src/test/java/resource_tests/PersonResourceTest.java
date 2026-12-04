@@ -2,6 +2,7 @@ package resource_tests;
 
 import edu.oswego.csc480.entities.Person;
 import edu.oswego.csc480.entities.User;
+import edu.oswego.csc480.entities.UserAttribute;
 import edu.oswego.csc480.repositories.UserRepository;
 import edu.oswego.csc480.rest.gift_service.PersonResource;
 import jakarta.ws.rs.core.Response;
@@ -9,6 +10,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -62,14 +65,58 @@ public class PersonResourceTest {
         User user = new User();
         Person person = new Person();
         person.setId(1);
+        person.setFirstName("Grace");
         ArrayList<Person> people = new ArrayList<>();
         people.add(person);
         user.setPeople(people);
         when(userRepository.findById(1)).thenReturn(Optional.of(user));
         Response response = resource.getPerson(1, 1);
         assertEquals(200, response.getStatus());
-        assertEquals(person, response.getEntity());
+        Map<?, ?> body = (Map<?, ?>) response.getEntity();
+        assertEquals(1, body.get("id"));
+        assertEquals("Grace", body.get("firstName"));
+        assertEquals(Map.of(), body.get("preferences"));
         verify(userRepository).findById(1);
+    }
+
+    //GET single person whose email matches an account, 200 with that account's preferences
+    @Test
+    public void getPerson_200_matchingAccountPreferences() {
+        UserAttribute attribute = new UserAttribute();
+        attribute.setFavoriteColor("Blue, Green");
+        attribute.setShirtSize("M");
+        User account = new User();
+        account.setAttributes(new ArrayList<>(List.of(attribute)));
+        when(userRepository.findByEmail("grace@example.com")).thenReturn(Optional.of(account));
+
+        Map<?, ?> preferences = getPreferencesForPersonWithEmail(" grace@example.com ");
+
+        assertEquals("Blue, Green", preferences.get("favoriteColor"));
+        assertEquals("M", preferences.get("shirtSize"));
+        verify(userRepository).findByEmail("grace@example.com");
+    }
+
+    //GET single person whose email matches no account, 200 with empty preferences
+    @Test
+    public void getPerson_200_noMatchingAccount() {
+        when(userRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+        Map<?, ?> preferences = getPreferencesForPersonWithEmail("nobody@example.com");
+
+        assertEquals(Map.of(), preferences);
+        verify(userRepository).findByEmail("nobody@example.com");
+    }
+
+    private Map<?, ?> getPreferencesForPersonWithEmail(String email) {
+        User user = new User();
+        Person person = new Person();
+        person.setId(1);
+        person.setEmail(email);
+        user.setPeople(new ArrayList<>(List.of(person)));
+        when(userRepository.findById(1)).thenReturn(Optional.of(user));
+        Response response = resource.getPerson(1, 1);
+        assertEquals(200, response.getStatus());
+        return (Map<?, ?>) ((Map<?, ?>) response.getEntity()).get("preferences");
     }
 
     //GET single person from a user, 404, user entity does not exist

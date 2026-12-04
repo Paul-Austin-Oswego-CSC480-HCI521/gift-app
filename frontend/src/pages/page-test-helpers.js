@@ -32,7 +32,6 @@ export async function loadPage(script, { apiFetch, bodyHtml }) {
   vi.doMock("../api/client.js", () => ({ apiFetch }));
   const clearAccessToken = vi.fn();
   vi.doMock("../auth/token-store.js", () => ({
-    getAccessToken: () => "token",
     getUserId: () => "1",
     clearAccessToken,
   }));

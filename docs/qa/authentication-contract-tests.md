@@ -4,9 +4,9 @@ The existing `AuthResourceTest` and `PasswordServiceTest` run with `./mvnw test`
 
 `src/test/java/auth_contract/AuthEndpointIT.java` adds opt-in tests against a real running backend:
 
-- 200 login response, exact token/userId response fields, JSON content type and no-store caching.
+- 200 login response with only `userId` in JSON, no-store caching, and a host-only JWT cookie with `HttpOnly`, `Secure`, `SameSite=Strict`, and `Path=/`.
 - Signature checked independently using RS256 and the configured trusted JWKS, plus issuer, subject, upn, user group, issued-at, expiry, and token ID claims.
-- The real protected `GET /api/user/{id}` accepts the issued token and rejects missing/tampered tokens with 401. This exercises Liberty's MP-JWT validation, not just a Java token decoder.
+- The real protected `GET /api/user/{id}` accepts the cookie and returns 401 when it is missing or contains a modified JWT. Logout returns 204, expires the cookie, and the same client then gets 401.
 - Wrong password and unknown email return the same 401 body.
 - Invalid JSON syntax, a wrong JSON shape, and incompatible field types return 400 over HTTP. These errors are handled by the runtime; the test does not require the resource's message for JSON parsing failures.
 - Missing/null/empty fields return the documented 400 JSON message.
@@ -26,7 +26,7 @@ Use the actual deployed URLs, not Netlify. Required environment variables:
 | `AUTH_TEST_ISSUER` | Trusted issuer matching the backend JWT configuration |
 | `AUTH_TEST_JWKS_URL` | Trusted public signing keys URL; current Liberty builder uses `/jwt/ibm/api/myBuilder/jwk` at the server origin |
 
-Supply these through your shell's private environment or CI secrets. Do not commit values or put the password in command arguments. No `.env` loader is included. HTTPS is required for remote hosts. HTTP is accepted only for loopback local testing. For local self-signed HTTPS, configure a trusted JVM truststore; TLS verification is not disabled.
+Supply these through your shell's private environment or CI secrets. Do not commit values or put the password in command arguments. No `.env` loader is included. The API URL must use HTTPS so the client can send the Secure cookie. For local self-signed HTTPS, configure a trusted JVM truststore.
 
 ## Run
 

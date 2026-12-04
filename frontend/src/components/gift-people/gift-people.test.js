@@ -97,7 +97,7 @@ describe("gift-people", () => {
     expect(el.success).toBe("");
   });
 
-  it("opens the form from the add tile and emits add-person with trimmed names", async () => {
+  it("opens the form from the add tile and emits add-person with trimmed values", async () => {
     const el = await renderPeople();
     el.shadowRoot.querySelector("gift-tile[type='add']").dispatchEvent(
       new CustomEvent("gift-tile-add", { bubbles: true, composed: true }),
@@ -107,11 +107,27 @@ describe("gift-people", () => {
 
     el.shadowRoot.querySelector('[name="firstName"]').value = " Grace ";
     el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper ";
+    el.shadowRoot.querySelector('[name="email"]').value = " grace@example.com ";
     let detail;
     el.addEventListener("add-person", (event) => (detail = event.detail));
     el.shadowRoot.querySelector("form").requestSubmit?.() ?? el.submitPerson(new Event("submit"));
 
-    expect(detail).toEqual({ firstName: "Grace", lastName: "Hopper" });
+    expect(detail).toEqual({ firstName: "Grace", lastName: "Hopper", email: "grace@example.com" });
+  });
+
+  it("rejects an invalid email without emitting add-person", async () => {
+    const el = await renderPeople();
+    el.openForm();
+    await el.updateComplete;
+    el.shadowRoot.querySelector('[name="firstName"]').value = "Grace";
+    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
+    el.shadowRoot.querySelector('[name="email"]').value = "grace@";
+    let emitted = false;
+    el.addEventListener("add-person", () => (emitted = true));
+    el.submitPerson(new Event("submit"));
+
+    expect(emitted).toBe(false);
+    expect(el.formError).toBe("Please enter a valid email address.");
   });
 
   it("requires both names", async () => {

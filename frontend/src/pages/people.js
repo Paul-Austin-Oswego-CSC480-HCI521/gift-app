@@ -3,7 +3,6 @@ import "../app/boot-authed.js";
 import { apiFetch } from "../api/client.js";
 import "../components/gift-people/gift-people.js";
 import {
-  getAccessToken,
   getUserId,
   clearAccessToken,
 } from "../auth/token-store.js";
@@ -16,10 +15,7 @@ async function loadPeople() {
   peoplePage.error = "";
 
   try {
-    const data = await apiFetch(
-      `/user/${getUserId()}/person`,
-      { token: getAccessToken() }
-    );
+    const data = await apiFetch(`/user/${encodeURIComponent(getUserId())}/person`);
 
     peoplePage.people = data;
   } catch (error) {
@@ -36,7 +32,7 @@ async function loadPeople() {
 }
 
 async function addPerson(event) {
-  const { firstName, lastName } = event.detail;
+  const { firstName, lastName, email } = event.detail;
 
   // The component sets saving before dispatching; this guards against a second event in flight.
   if (saveInFlight) return;
@@ -48,16 +44,16 @@ async function addPerson(event) {
   let saved = false;
   try {
     await apiFetch(
-      `/user/${getUserId()}/person`,
+      `/user/${encodeURIComponent(getUserId())}/person`,
       {
         method: "POST",
-        token: getAccessToken(),
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           firstName,
           lastName,
+          email: email?.trim() || null,
           fullName: `${firstName} ${lastName}`,
         }),
       }
@@ -99,6 +95,6 @@ function openFormIfRequested() {
   history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
 }
 
-if (getAccessToken() && getUserId()) {
+if (getUserId()) {
   loadPeople().then(openFormIfRequested);
 }
