@@ -14,7 +14,10 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     testIdAttribute: "data-testid",
-    trace: "on-first-retry",
+    // The trace viewer has the screenshot timeline. Every test locally; only first retries in CI.
+    trace: process.env.CI ? "on-first-retry" : "on",
+    // Every video locally; in CI only failures, to keep the report artifact small.
+    video: process.env.CI ? "retain-on-failure" : "on",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

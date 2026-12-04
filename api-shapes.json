@@ -62,6 +62,8 @@
   "UserWishedItem": {
     "id": "number",
     "giftName": "string",
-    "value": "string"
+    "value": "string",
+    "priority": "string",
+    "status": "GiftStatus"
   }
 }
