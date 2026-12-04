@@ -1,5 +1,5 @@
 import { apiFetch } from "../api/client.js";
-import { setAccessToken, setUserId } from "../auth/token-store.js";
+import { setUserId } from "../auth/token-store.js";
 import "../components/gift-create-account-form/gift-create-account-form.js";
 
 const form = document.querySelector("gift-create-account-form");
@@ -24,7 +24,6 @@ form.addEventListener("create-account-submit", async (event) => {
       body: JSON.stringify({ firstName, surname, email, password }),
     });
 
-    setAccessToken(data.token);
     setUserId(data.userId);
     window.location.assign("/quick-preferences");
   } catch (error) {

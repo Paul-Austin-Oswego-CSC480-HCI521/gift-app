@@ -31,7 +31,7 @@ describe("apiFetch", () => {
 
     expect(result).toEqual({ id: 1, name: "Alex" });
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:9080/gift-app/api/user/1",
+      "/api/user/1",
       expect.objectContaining({ headers: expect.any(Headers) }),
     );
   });
@@ -60,23 +60,24 @@ describe("apiFetch", () => {
     );
   });
 
-  it("sets the Accept header and omits Authorization when no token is given", async () => {
+  it("uses same-origin cookie credentials without adding a bearer header", async () => {
     const fetchMock = mockFetchOnce({ ok: true, status: 200, json: async () => ({}) });
 
     await apiFetch("/ping");
 
     const [, options] = fetchMock.mock.calls[0];
+    expect(options.credentials).toBe("same-origin");
     expect(options.headers.get("Accept")).toBe("application/json");
     expect(options.headers.get("Authorization")).toBeNull();
   });
 
-  it("attaches a Bearer Authorization header when a token is given", async () => {
+  it("does not turn a legacy token option into an Authorization header", async () => {
     const fetchMock = mockFetchOnce({ ok: true, status: 200, json: async () => ({}) });
 
     await apiFetch("/user", { token: "abc123" });
 
     const [, options] = fetchMock.mock.calls[0];
-    expect(options.headers.get("Authorization")).toBe("Bearer abc123");
+    expect(options.headers.get("Authorization")).toBeNull();
   });
 
   it("attaches the HTTP status to the thrown error", async () => {

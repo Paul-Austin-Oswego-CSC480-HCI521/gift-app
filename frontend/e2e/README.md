@@ -115,7 +115,7 @@ e2e/
   fixtures/
     index.js   import { test, expect, signIn, mockApi } from here
     api.js     mocked backend routes (reuses the Storybook data in src/mocks/)
-    auth.js    signIn(page): seeds the login token so you can skip the login page
+    auth.js    signIn(page): seeds the signed-in userId so you can skip the login page
   login.spec.js
   dashboard.spec.js
 ```
@@ -202,13 +202,13 @@ await page.getByTestId("login-submit-button").click();
 expect(calls.filter((call) => call.path.endsWith("/auth/login"))).toHaveLength(0);
 ```
 
-The fake token is JWT-shaped because the wishlist API reads the user id from its `sub` claim. To mock
+The login token is an `HttpOnly` cookie, so the mock sends none and checks none. To mock
 another endpoint, add a route in `fixtures/api.js` and its data under `src/mocks/` so Storybook can use it.
 Tests that need real persistence do not belong here; they go in the live folder.
 
 ## Being signed in
 
-The app stores its token in `sessionStorage`. Most tests do not need to test logging in, so:
+The login token is an `HttpOnly` cookie; the app keeps only the `userId` in `sessionStorage`. Most tests do not need to test logging in, so:
 
 ```js
 import { test, expect, signIn } from "./fixtures/index.js";

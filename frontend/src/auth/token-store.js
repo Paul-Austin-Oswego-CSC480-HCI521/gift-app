@@ -1,23 +1,6 @@
-//This is a unofficial bandaid fix to auth. The token will stay in memory, butttt its also readble
-//via scripts. So we will need to find a better solution then this. This is purely to get things rolling.
+// Kept only so session cleanup also removes tokens stored by older versions.
 const KEY = "accessToken";
 const USER_ID_KEY = "userId";
-
-export const getAccessToken = () => {
-  try {
-    return sessionStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-};
-
-export const setAccessToken = (token) => {
-  try {
-    sessionStorage.setItem(KEY, token);
-  } catch {
-    // storage unavailable; token just won't persist
-  }
-};
 
 export const getUserId = () => {
   try {

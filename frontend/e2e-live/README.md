@@ -7,10 +7,18 @@ instead. Read that section first if you are not sure which folder a test belongs
 
 ## Before you run
 
-1. Get the shared test account from a developer (issue #73). Set it in your terminal, never in a file:
+1. **In a Codespace, there is nothing to set up.** The shared test account (issue #73) is already
+   saved as Codespaces secrets for this repository.
+
+   **Anywhere else,** put the account in an env file whose name ends in `.env` (those are
+   git-ignored; never commit it):
    ```bash
-   export LIVE_TEST_EMAIL="..."
-   export LIVE_TEST_PASSWORD="..."
+   LIVE_TEST_EMAIL='...'
+   LIVE_TEST_PASSWORD='...'
+   ```
+   The tests do not read the file by themselves, so load it into your terminal before running them:
+   ```bash
+   set -a; source path/to/live.env; set +a
    ```
 2. That is all. The run wakes the server for you: it pings the backend for up to two minutes first.
    If the server never answers, the run stops with **BLOCKED**. Report that as blocked, not as
@@ -28,7 +36,16 @@ npx playwright show-report playwright-report-live    # open the report and video
 ```
 
 To point at a different frontend (for example one running locally with a reachable backend), set
-`LIVE_BASE_URL`. Note that backend CORS only allows the production origin, so Netlify Deploy
+`LIVE_BASE_URL`. For a backend running locally, also set the ping address, or the run checks Render
+instead:
+
+```bash
+LIVE_BASE_URL=http://localhost:5173 \
+LIVE_API_PING=http://localhost:9080/gift-app/api/ping \
+npm run test:e2e:live
+```
+
+The test account must exist in that backend's database. Note that backend CORS only allows the production origin, so Netlify Deploy
 Previews cannot call the API.
 
 Write down the **site URL, commit SHA, date and time, and result** with every run.
@@ -67,8 +84,9 @@ check them before sharing.
 | `dashboard.spec.js`, `dashboard-view-all.spec.js`, `log-out.spec.js` | Live dashboard, add-gift modal, page navigation, signed-out redirect, and logout. |
 | `people.spec.js`, `people-profile.spec.js` | Live people listing/search and a person's gift-list search/filter. The profile test is skipped if the account has no people. |
 | `upcoming-dates.spec.js` | Upcoming dates and metrics from the live account, including its empty state. |
+| `auth-cookie.spec.js` | The cookie contract (#160): where the token lives, cookie-only requests, reload, another user's data (403), missing or stale cookie, logout, and sign-up. The sign-up test creates a throwaway account and deletes it. `cookie-contract.js` holds its shared checks. |
 | `signed-out.spec.js` | Protected pages redirect signed-out visitors to login. |
-| `session-expired.spec.js` | Logs in, invalidates the browser's token, and verifies each protected page returns to login after the real API responds with 401. |
+| `session-expired.spec.js` | Logs in, replaces the login cookie with an invalid one, and verifies each protected page returns to login after the real API responds with 401. |
 | `global-setup.js` | Wakes the backend before the run, and stops with BLOCKED if it does not wake. |
 | `credentials.js` | Reads the test account from the environment. |
 | `../playwright.live.config.js` | Separate config. The main `playwright.config.js` only looks in `e2e/`. |
@@ -84,8 +102,6 @@ the shared test account stays reusable (issue #73).
 - **Per-user dashboards** (#229): two test accounts each see only their own people, gifts and dates.
 - **View-all lists match saved records** (#228): after adding at least two people and dates, the full
   lists show all of them.
-- **Sign-up with a real account** (#217, #218): needs a unique email each run and creates a permanent
-  account, so decide with Backend how test accounts are cleaned up first.
 
 Record a run with the URL, commit SHA, date and time, and result. If the account, data or backend is
 unavailable, report the run as blocked, not passed. Backend CORS allows only the production origin, so
