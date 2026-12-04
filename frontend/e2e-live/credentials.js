@@ -1,6 +1,6 @@
-// The shared test account comes from environment variables. Never write them into a file.
+// The shared test account comes from environment variables. Never commit them to a file.
 //   export LIVE_TEST_EMAIL=...   export LIVE_TEST_PASSWORD=...
-// (In a Codespace, ask a developer to add them as Codespaces secrets so they are always set.)
+// (In a Codespace they are already set from the repository's Codespaces secrets.)
 export function liveCredentials() {
   const email = process.env.LIVE_TEST_EMAIL;
   const password = process.env.LIVE_TEST_PASSWORD;
@@ -11,4 +11,19 @@ export function liveCredentials() {
     );
   }
   return { email, password };
+}
+
+// The login cookie as the browser holds it, or undefined when signed out.
+export async function authCookie(page) {
+  const cookies = await page.context().cookies();
+  return cookies.find((cookie) => cookie.name === "gift_access_token");
+}
+
+export async function loginWithLiveCredentials(page) {
+  const { email, password } = liveCredentials();
+  await page.goto("/");
+  await page.getByTestId("login-email-input").locator("input").fill(email);
+  await page.getByTestId("login-password-input").locator("input").fill(password);
+  await page.getByTestId("login-submit-button").click();
+  await page.waitForURL(/\/dashboard$/);
 }

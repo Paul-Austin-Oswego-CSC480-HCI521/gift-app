@@ -1,12 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 vi.mock("./client.js", () => ({ apiFetch: vi.fn() }));
-vi.mock("../auth/token-store.js", () => ({ getUserId: () => "42", getAccessToken: () => "token" }));
+vi.mock("../auth/token-store.js", () => ({ getUserId: () => "42" }));
 import { apiFetch } from "./client.js";
 import { loadPreferences, savePreferences } from "./preferences.js";
 beforeEach(() => vi.resetAllMocks());
 it("loads the preferences object and treats missing preferences as a blank form", async () => {
   apiFetch.mockResolvedValueOnce({ favoriteColor: "Teal" });
   expect(await loadPreferences()).toEqual({ favoriteColor: "Teal" });
+  expect(apiFetch).toHaveBeenCalledWith("/user/42/preferences");
   apiFetch.mockRejectedValueOnce({ status: 404 });
   expect(await loadPreferences()).toBeNull();
   apiFetch.mockRejectedValueOnce({ status: 401 });
@@ -18,7 +19,7 @@ it("creates one complete preferences record using backend field names", async ()
   const [path, options] = apiFetch.mock.calls[1];
   expect(path).toBe("/user/42/preferences");
   expect(options.method).toBe("POST");
-  expect(options.token).toBe("token");
+  expect(options).not.toHaveProperty("token");
   expect(JSON.parse(options.body)).toMatchObject({ favoriteColor: "Teal", preferredFit: "Loose", styleDescription: "Vintage", likes: "Books", dislikes: "" });
 });
 it("updates the record and clears individual fields without deleting it", async () => {

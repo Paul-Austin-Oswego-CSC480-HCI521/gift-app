@@ -59,6 +59,13 @@ export default defineConfig({
   plugins: [htmlPartials({ dir: join(dirname, PAGES_DIR, "_partials") }), prettyUrls(), flattenPagesDir()],
   server: {
     port: 5173,
+    proxy: {
+      "/api": {
+        target: "http://localhost:9080",
+        changeOrigin: true,
+        rewrite: (path) => `/gift-app${path}`,
+      },
+    },
   },
   build: {
     rollupOptions: {

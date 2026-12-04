@@ -23,7 +23,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.LIVE_BASE_URL ?? "https://gift-app-project.netlify.app",
     testIdAttribute: "data-testid",
-    trace: "retain-on-failure",
+    trace: "on",
+    video: "on",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

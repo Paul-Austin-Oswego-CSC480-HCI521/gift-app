@@ -1,5 +1,7 @@
 package edu.oswego.csc480.rest.gift_service;
-
+import edu.oswego.csc480.entities.UserAttribute;
+import java.util.Map;
+import java.util.HashMap;
 import edu.oswego.csc480.entities.Person;
 import edu.oswego.csc480.entities.User;
 import edu.oswego.csc480.repositories.UserRepository;
@@ -38,27 +40,82 @@ public class PersonResource {
         return Response.ok(people).build();
     }
 
-    //Returns one person by ID
+    //Returns one person by ID with preferences
     @GET
     @Path("/{pid}")
     public Response getPerson(@PathParam("user_id") Integer uid,
-                              @PathParam("pid") Integer pid) {
+                            @PathParam("pid") Integer pid) {
         log.info("User {} requested person {}.", uid, pid);
+
         Optional<User> user = userRepository.findById(uid);
+
         if (user.isEmpty()) {
             log.warn("User {} does not exist.", uid);
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+
         Person person = user.get().getPeople().stream()
                 .filter(p -> p.getId().equals(pid))
                 .findFirst()
                 .orElse(null);
+
         if (person == null) {
             log.debug("Person {} does not exist.", pid);
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        return Response.ok(person).build();
-    }
+
+        Map<String, Object> result = new HashMap<>();
+
+        result.put("id", person.getId());
+        result.put("firstName", person.getFirstName());
+        result.put("lastName", person.getLastName());
+        result.put("fullName", person.getFullName());
+        result.put("email", person.getEmail());
+        result.put("attributes", person.getAttributes());
+        result.put("gifts", person.getGifts());
+
+        Map<String, Object> preferences = new HashMap<>();
+
+        String email = person.getEmail();
+
+        if (email != null && !email.isBlank()) {
+
+            Optional<User> matchedUser =
+                    userRepository.findByEmail(email.trim());
+
+            if (matchedUser.isPresent()) {
+
+                List<UserAttribute> attributes =
+                        matchedUser.get().getAttributes();
+
+                if (attributes != null && !attributes.isEmpty()) {
+
+                    UserAttribute pref = attributes.get(0);
+
+                    preferences.put("favoriteColor", pref.getFavoriteColor());
+                    preferences.put("shirtSize", pref.getShirtSize());
+                    preferences.put("pantSize", pref.getPantSize());
+                    preferences.put("shoeSize", pref.getShoeSize());
+                    preferences.put("jacketSize", pref.getJacketSize());
+                    preferences.put("dressSize", pref.getDressSize());
+                    preferences.put("preferredFit", pref.getPreferredFit());
+                    preferences.put("styleDescription", pref.getStyleDescription());
+                    preferences.put("favoriteBrands", pref.getFavoriteBrands());
+                    preferences.put("favoriteFoods", pref.getFavoriteFoods());
+                    preferences.put("favoriteDrinks", pref.getFavoriteDrinks());
+                    preferences.put("ringSize", pref.getRingSize());
+                    preferences.put("metalPreference", pref.getMetalPreference());
+                    preferences.put("likes", pref.getLikes());
+                    preferences.put("dislikes", pref.getDislikes());
+                    preferences.put("interests", pref.getInterests());
+                }
+            }
+        }
+
+    result.put("preferences", preferences);
+
+    return Response.ok(result).build();
+}
 
     //Create a new person for the current user
     @POST

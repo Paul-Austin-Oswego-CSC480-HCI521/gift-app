@@ -114,15 +114,25 @@ export class GiftPeople extends LitElement {
 
   submitPerson(event) {
     event.preventDefault();
+
     const firstName = this.renderRoot.querySelector('[name="firstName"]')?.value.trim() ?? "";
     const lastName = this.renderRoot.querySelector('[name="lastName"]')?.value.trim() ?? "";
+    const email = this.renderRoot.querySelector('[name="email"]')?.value.trim() ?? "";
+
     if (!firstName || !lastName) {
       this.error = "Please enter both first and last name.";
       return;
     }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.error = "Please enter a valid email address.";
+      return;
+    }
+
     this.error = "";
+
     this.dispatchEvent(new CustomEvent("add-person", {
-      detail: { firstName, lastName },
+      detail: { firstName, lastName, email },
       bubbles: true,
       composed: true,
     }));
@@ -158,6 +168,7 @@ export class GiftPeople extends LitElement {
           <h2>Add Person</h2>
           <cds-text-input data-testid="people-first-name-input" name="firstName" label="First Name" required></cds-text-input>
           <cds-text-input data-testid="people-last-name-input" name="lastName" label="Last Name" required></cds-text-input>
+          <cds-text-input data-testid="people-email-input" name="email" label="Email (Optional)" type="email"></cds-text-input>
           <div class="form-actions">
             <cds-button data-testid="people-save-button" type="submit" button-type="submit" @click=${this.submitPerson}>Save Person</cds-button>
             <cds-button data-testid="people-cancel-button" kind="secondary" type="button" @click=${() => { this.showForm = false; }}>Cancel</cds-button>
