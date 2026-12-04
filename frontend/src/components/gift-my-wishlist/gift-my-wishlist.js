@@ -45,7 +45,7 @@ export class GiftMyWishlist extends LitElement {
         <gift-preferences-header></gift-preferences-header>
       </header>
       <div class="live-region" aria-live="polite" data-testid="my-wishlist-live-region">
-        ${this.saveSuccess ? html`<cds-inline-notification open role="group" data-testid="my-wishlist-save-success"
+        ${this.saveSuccess ? html`<cds-inline-notification open role="group" data-testid="my-wishlist-save-success" aria-label="Close notification"
           kind="success" title="Item saved" subtitle=${this.saveSuccess}
           @cds-notification-closed=${() => { this.saveSuccess = ""; }}></cds-inline-notification>` : nothing}
       </div>

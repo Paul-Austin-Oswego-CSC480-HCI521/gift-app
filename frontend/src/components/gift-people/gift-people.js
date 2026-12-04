@@ -228,7 +228,7 @@ export class GiftPeople extends LitElement {
           </div>
           <div class="live-region" aria-live="polite">
             ${this.formError ? html`
-              <cds-inline-notification open role="group" data-testid="people-form-error" kind="error" title="Error" subtitle=${this.formError}
+              <cds-inline-notification open role="group" data-testid="people-form-error" aria-label="Close notification" kind="error" title="Error" subtitle=${this.formError}
                 @cds-notification-closed=${() => { this.formError = ""; }}></cds-inline-notification>
             ` : nothing}
           </div>
@@ -237,12 +237,12 @@ export class GiftPeople extends LitElement {
 
       <div class="live-region" aria-live="polite" data-testid="people-live-region">
         ${this.error ? html`
-          <cds-inline-notification open role="group" data-testid="people-error-banner" kind="error" title="Error" subtitle=${this.error}
+          <cds-inline-notification open role="group" data-testid="people-error-banner" aria-label="Close notification" kind="error" title="Error" subtitle=${this.error}
             @cds-notification-closed=${() => this._dismiss("error")}></cds-inline-notification>
         ` : nothing}
 
         ${this.success ? html`
-          <cds-inline-notification open role="group" data-testid="people-success-banner" kind="success" title="Success" subtitle=${this.success}
+          <cds-inline-notification open role="group" data-testid="people-success-banner" aria-label="Close notification" kind="success" title="Success" subtitle=${this.success}
             @cds-notification-closed=${() => this._dismiss("success")}></cds-inline-notification>
         ` : nothing}
       </div>

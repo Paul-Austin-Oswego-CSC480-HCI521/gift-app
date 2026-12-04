@@ -504,7 +504,7 @@ preference(...keys) {
             ? html`<cds-inline-notification
                 open
                 role="group"
-                data-testid="people-profile-refresh-error"
+                data-testid="people-profile-refresh-error" aria-label="Close notification"
                 kind="error"
                 title="Could not refresh"
                 subtitle=${this.error}
@@ -515,7 +515,7 @@ preference(...keys) {
             ? html`<cds-inline-notification
                 open
                 role="group"
-                data-testid="people-profile-save-success"
+                data-testid="people-profile-save-success" aria-label="Close notification"
                 kind="success"
                 title="Gift added"
                 subtitle=${this.saveSuccess}

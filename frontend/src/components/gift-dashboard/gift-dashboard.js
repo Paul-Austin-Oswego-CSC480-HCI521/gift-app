@@ -140,7 +140,7 @@ export class GiftDashboard extends LitElement {
       ${this.toggleError
         ? html`<cds-inline-notification
             open
-            data-testid="dashboard-toggle-error-banner"
+            data-testid="dashboard-toggle-error-banner" aria-label="Close notification"
             kind="error"
             title="Could not update gift"
             subtitle=${this.toggleError}
