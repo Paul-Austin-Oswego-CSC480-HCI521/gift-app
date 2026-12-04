@@ -13,7 +13,7 @@ async function loginAndInvalidateSession(page) {
 for (const { name, path } of [
   { name: "Dashboard", path: "/dashboard" },
   { name: "People", path: "/people" },
-  { name: "Upcoming Dates", path: "/upcoming-dates" },
+  { name: "All Gifts", path: "/all-gifts" },
   { name: "Full Preferences", path: "/full-preferences" },
 ]) {
   test(`${name} returns to login when the live backend rejects the session`, async ({ page }) => {
