@@ -9,6 +9,8 @@ const normalize = (value) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 
+// Favorite color swatches: the text is split on "," ";" or "|", and each part gets a circle if it
+// is a name listed here or a 3 or 6 digit hex code. See docs/person-preferences.md.
 const COLOR_NAMES = {
   red: "#e53935",
   orange: "#fb8c00",

@@ -80,6 +80,21 @@ describe("gift-people", () => {
     expect(detail).toEqual({ firstName: "Grace", lastName: "Hopper", email: "grace@example.com" });
   });
 
+  it("rejects an invalid email without emitting add-person", async () => {
+    const el = await renderPeople();
+    el.openForm();
+    await el.updateComplete;
+    el.shadowRoot.querySelector('[name="firstName"]').value = "Grace";
+    el.shadowRoot.querySelector('[name="lastName"]').value = "Hopper";
+    el.shadowRoot.querySelector('[name="email"]').value = "grace@";
+    let emitted = false;
+    el.addEventListener("add-person", () => (emitted = true));
+    el.submitPerson(new Event("submit"));
+
+    expect(emitted).toBe(false);
+    expect(el.error).toBe("Please enter a valid email address.");
+  });
+
   it("requires both names", async () => {
     const el = await renderPeople();
     el.openForm();
