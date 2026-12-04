@@ -103,6 +103,8 @@ The Dashboard opens with a **Welcome\!** message and three summaries:
 
 Quick actions on the Dashboard: **Add Person**, **Add Gift** and **Add Date** open the matching page. Each summary also has a **View all** link and an arrow on each row that opens that person, gift or date.
 
+**Add Person** takes you to the People page with the form already open.
+
 If you have not added anyone yet, the People area shows "Add a person to start tracking gifts."
 
 ### **Managing People**
@@ -112,6 +114,10 @@ The **People** page lists everyone you give gifts to.
 1. Click **Add Person**.  
 2. Enter a **First Name** and **Last Name** (both are required).  
 3. Click **Save Person** (or **Cancel** to close without saving).
+
+Pressing **Enter** in a field also saves. The button shows **Saving…** while the request is sent, so extra clicks do not add the person again. When it is done, the form closes and a message confirms who was added; you do not need to refresh the page.
+
+If something goes wrong, a message explains it. Your list stays on screen, and the form stays open so you can try again. Retrying the same details shortly afterwards will not add the person twice, even if the first attempt did reach the server. If the list itself could not be loaded, click **Retry loading people**.
 
 Use the **Search for people** box to filter the list. Click a person's card to open their profile.
 
@@ -131,6 +137,8 @@ A person's profile shows what you know about them and the gifts you have tracked
 Fields with no information show **Not provided**. Use **People** in the breadcrumb to return to the list.
 
 - Click **Add to Gift** to add an item to their list. Enter the item, then click **Save item** (or **Cancel**).
+- Enter a price and choose a **Status**. Both are saved, and a message confirms the gift was added. **Priority** and the **Added** date are not saved yet for other people's gifts.
+- To remove a person, click **Delete person** at the bottom of their profile and confirm. This also deletes every gift on their list and cannot be undone.
 
 ### **Adding a Gift**
 
@@ -169,6 +177,7 @@ The **Dates in next 30 days** tile has a **View dates** link. Below the tiles, e
 
 - Each item has a **Priority** and **Status** (for example *Medium* and *Wanted*).  
 - Click **Add to My Wish List** to add an item.  
+- Click **Save item** once. The window closes and a message confirms the item was saved with its priority and status. The **Added** date is not saved yet. If saving fails, the window stays open so you can try again; retrying the same new item shortly afterwards will not add it twice.  
 - Use **Search** to find items, or open the **filter** and click **Apply** (or **Reset** to clear filters).
 
 ### **Your Gift Preferences**
