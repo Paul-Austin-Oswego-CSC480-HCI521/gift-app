@@ -37,4 +37,16 @@ test.describe("my wish list", () => {
     await expect.poll(() => posts(calls).length).toBe(2);
     await expect(page.getByTestId("wishlist-editor-modal")).toBeVisible();
   });
+
+  test("Cancel closes the editor without saving and returns focus", async ({ page }) => {
+    const { calls } = await mockApi(page);
+    await signIn(page);
+    await page.goto("/my-wishlist");
+    await fillItem(page);
+    await page.getByTestId("wishlist-editor-cancel-button").click();
+
+    await expect(page.getByTestId("wishlist-editor-modal")).toHaveCount(0);
+    await expect(page.getByTestId("wishlist-add-button").locator("button")).toBeFocused();
+    expect(posts(calls)).toHaveLength(0);
+  });
 });

@@ -81,3 +81,17 @@ test("a failed delete keeps the dialog open with an error", async ({ page }) => 
 
   await expect(page.getByTestId("people-profile-delete-error")).toBeVisible();
 });
+
+test("Cancel on the delete dialog keeps the person and returns focus", async ({ page }) => {
+  const { calls } = await mockApi(page);
+  await signIn(page);
+  await page.goto("/gift-people-profile?personId=1");
+
+  await page.getByTestId("people-profile-delete-button").click();
+  await expect(page.getByTestId("people-profile-delete-cancel-button").locator("button")).toBeFocused();
+  await page.getByTestId("people-profile-delete-cancel-button").click();
+
+  await expect(page.getByTestId("people-profile-delete-modal")).toHaveCount(0);
+  await expect(page.getByTestId("people-profile-delete-button").locator("button")).toBeFocused();
+  expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+});
