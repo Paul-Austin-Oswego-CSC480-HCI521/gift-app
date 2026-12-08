@@ -137,4 +137,53 @@ describe("gift-all-gifts", () => {
     expect(el.shadowRoot.querySelector("cds-inline-notification")).toHaveAttribute("subtitle", "boom");
     expect(el.shadowRoot.querySelector("gift-dates-table")).toBeNull();
   });
+
+  it("focuses a row's edit button, or the search box when the row is not listed", async () => {
+    const el = await render();
+    // jsdom does not delegate focus into Carbon's shadow roots, so check which element was asked.
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    // Carbon passes focus() on to the control inside its shadow root.
+    const focused = () => focus.mock.contexts.at(-1).getRootNode().host;
+
+    await el.focusEdit("mom-birthday");
+    expect(focused()).toHaveAttribute("data-testid", "dates-row-mom-birthday-edit-button");
+
+    await el.focusEdit("gone");
+    expect(focused().localName).toBe("cds-search");
+    focus.mockRestore();
+  });
+
+  it("moves back a page when new dates leave the current one empty", async () => {
+    const el = await render();
+    el.shadowRoot
+      .querySelector("cds-pagination")
+      .dispatchEvent(
+        new CustomEvent("cds-pagination-changed-current", { detail: { page: 3, pageSize: 2 }, bubbles: true })
+      );
+    await el.updateComplete;
+
+    el.dates = allGifts.slice(0, 3);
+    await el.updateComplete;
+
+    expect(tableRows(el).map((d) => d.id)).toEqual([allGifts[2].id]);
+  });
+
+  it("announces a success message through a live region that is there before the message", async () => {
+    const el = await render();
+    const region = el.shadowRoot.querySelector('[data-testid="all-gifts-live-region"]');
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region.querySelector("cds-inline-notification")).toBeNull();
+
+    el.success = '"Hat" for Mom was updated.';
+    await el.updateComplete;
+    const banner = region.querySelector("cds-inline-notification");
+    // role="group" stops Carbon nesting a second live region inside ours.
+    expect(banner).toHaveAttribute("role", "group");
+    expect(banner).toHaveAttribute("subtitle", el.success);
+
+    banner.dispatchEvent(new CustomEvent("cds-notification-closed", { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.success).toBe("");
+    expect(region.querySelector("cds-inline-notification")).toBeNull();
+  });
 });
