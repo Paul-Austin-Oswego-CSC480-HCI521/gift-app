@@ -7,6 +7,7 @@ import { createPerson } from "../api/people.js";
 import { postOnce } from "../api/idempotency.js";
 import { getUserId, clearAccessToken } from "../auth/token-store.js";
 import { routes } from "../config/routes.js";
+import { giftUpdatedMessage } from "../components/gift-all-gifts/all-gifts-model.js";
 import { loadWishlist } from "../api/wishlist.js";
 
 const dashboard = document.querySelector("gift-dashboard");
@@ -38,7 +39,8 @@ async function loadData() {
 
 // Saves a gift's purchased state through the existing status endpoint, then reloads so the list
 // shows what the server stored. The checkbox stays checked and disabled while the PUT is pending
-// and reverts if it fails; nothing is reported as saved until the server says so.
+// and reverts if it fails; nothing is reported as saved until the server says so. Once it has, the
+// page announces the update.
 async function toggleGift(event) {
   const { gift, checked } = event.detail;
   const id = gift?.id;
@@ -49,7 +51,10 @@ async function toggleGift(event) {
   }
   if (dashboard.pendingGiftIds.includes(id)) return;
 
+  // Read before the reload, which replaces the people.
+  const person = dashboard.user?.people?.find((p) => p.gifts?.some((g) => g.id === id));
   dashboard.toggleError = "";
+  dashboard.success = "";
   dashboard.pendingGiftIds = [...dashboard.pendingGiftIds, id];
 
   try {
@@ -62,6 +67,8 @@ async function toggleGift(event) {
       }
     );
     await loadData();
+    dashboard.successCard = "gifts";
+    dashboard.success = giftUpdatedMessage(gift.name, person?.fullName, checked);
   } catch (error) {
     if (error.status === 401) {
       clearAccessToken();
@@ -72,6 +79,11 @@ async function toggleGift(event) {
   } finally {
     dashboard.pendingGiftIds = dashboard.pendingGiftIds.filter((pending) => pending !== id);
   }
+
+  // The disabled checkbox drops focus, and its row is gone once saved. Only restore focus if the
+  // user has not moved it elsewhere, and not to another checkbox, where a key press would buy it.
+  await dashboard.updateComplete;
+  if (document.activeElement === document.body) await dashboard.focusAddButton("gifts");
 }
 
 // Saves from one of the Add dialogs. On failure the dialog stays open with the reason, so the user
@@ -141,7 +153,10 @@ async function addPerson(event) {
     () => createPerson(event.detail),
     `Could not add ${firstName} ${lastName}`
   );
-  if (saved) dashboard.success = `${firstName} ${lastName} was added.`;
+  if (saved) {
+    dashboard.successCard = "people";
+    dashboard.success = `${firstName} ${lastName} was added.`;
+  }
 }
 
 function openModal(modal) {

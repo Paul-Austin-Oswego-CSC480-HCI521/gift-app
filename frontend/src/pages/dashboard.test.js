@@ -57,6 +57,11 @@ describe("dashboard gift checkbox", () => {
     expect(api.state.puts).toEqual([{ path: "/user/1/gift/7/status", body: { stage: "purchased" } }]);
     expect(dashboard.toggleError).toBe("");
     expect(dashboard.pendingGiftIds).toEqual([]);
+    expect(dashboard.success).toBe('"Coffee set" for Alex was updated as Purchased.');
+    expect(dashboard.successCard).toBe("gifts");
+    await dashboard.updateComplete;
+    const region = dashboard.shadowRoot.querySelector('[data-testid="dashboard-live-region"]');
+    expect(region.querySelector('[data-testid="dashboard-success-banner"]')).toHaveAttribute("subtitle", dashboard.success);
   });
 
   it("keeps the purchased state after a page refresh (a fresh load reads the stored stage)", async () => {
@@ -104,7 +109,10 @@ describe("dashboard gift checkbox", () => {
     expect(row.disabled).toBe(false);
     expect(rows(dashboard)).toHaveLength(1);
     expect(api.state.gets).toBe(getsBefore);
-    expect(dashboard.shadowRoot.querySelector('[data-testid="dashboard-toggle-error-banner"]')).not.toBeNull();
+    expect(dashboard.success).toBe("");
+    expect(
+      dashboard.shadowRoot.querySelector('[data-testid="dashboard-live-region"] [data-testid="dashboard-toggle-error-banner"]'),
+    ).toHaveAttribute("role", "group");
   });
 
   it("clears the error when the banner is dismissed", async () => {
