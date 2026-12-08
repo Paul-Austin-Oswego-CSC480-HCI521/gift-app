@@ -1,7 +1,7 @@
 // People with gifts and occasions, for the person profile, all gifts and e2e tests. The shape
 // matches what GET /user/{uid}/person and GET /user/{uid}/person/{pid} return: a gift has a status
 // stage and an optional occasion { name, date }. Dates are relative to today so they always count
-// as upcoming (the all-gifts model drops past occasions). Stories that need fixed dates should
+// as upcoming. Stories that need fixed dates should
 // keep using dashboard-user.js.
 import { people } from "./people.js";
 

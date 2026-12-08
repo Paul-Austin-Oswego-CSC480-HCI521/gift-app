@@ -1,6 +1,8 @@
 import "../app/boot-authed.js";
 import "../components/gift-my-wishlist/gift-my-wishlist.js";
 import { loadWishlist, saveWishlistItem } from "../api/wishlist.js";
+import { loadPreferences } from "../api/preferences.js";
+import { clearAccessToken } from "../auth/token-store.js";
 
 const table = document.querySelector("gift-my-wishlist");
 // The backend does not store the added date yet, so it lasts only for this page session.
@@ -12,6 +14,17 @@ async function load() {
   try { table.items = decorate(await loadWishlist()); table.error = ""; }
   catch { table.error = "Check your connection and reload the page. You may need to log in again."; }
   finally { table.loading = false; }
+}
+
+// Loaded apart from the list, so one failing does not blank the other.
+async function showPreferences() {
+  table.preferencesLoading = true;
+  try { table.preferences = await loadPreferences(); table.preferencesError = ""; }
+  catch (error) {
+    if (error.status === 401) { clearAccessToken(); window.location.replace("/"); return; }
+    table.preferencesError = "Check your connection and reload the page.";
+  }
+  finally { table.preferencesLoading = false; }
 }
 
 table.addEventListener("wishlist-save", async event => {
@@ -40,3 +53,4 @@ table.addEventListener("wishlist-save", async event => {
   if (id == null) await load();
 });
 load();
+showPreferences();

@@ -11,7 +11,7 @@ test("dashboard View all links open the live People and All Gifts pages", async 
 
   await page.getByTestId("side-nav-dashboard-link").click();
   await expect(page.getByTestId("dashboard-page")).toBeVisible();
-  await expect(page.getByTestId("dashboard-all-gifts-view-all-link")).toBeVisible();
-  await page.getByTestId("dashboard-all-gifts-view-all-link").click();
+  await expect(page.getByTestId("dashboard-gifts-view-all-link")).toBeVisible();
+  await page.getByTestId("dashboard-gifts-view-all-link").click();
   await expect(page.getByTestId("all-gifts-heading")).toBeVisible();
 });

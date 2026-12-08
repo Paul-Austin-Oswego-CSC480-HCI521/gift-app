@@ -10,58 +10,62 @@ const gift = (name, date, stage = "updated", purchaseDate = null) => ({
 });
 
 describe("buildDateRows", () => {
-  it("groups gifts into one row per person and occasion, soonest first", () => {
+  it("makes one row per gift with its name, status and purchase date", () => {
     const rows = buildDateRows(
       [
         { fullName: "Dad", gifts: [gift("Tie", "2026-11-08", "purchased", "2026-10-08")] },
+        { fullName: "Mom", gifts: [gift("Scarf", "2026-10-19"), gift("Book", "2026-10-19")] },
+      ],
+      today
+    );
+
+    expect(rows.map((r) => [r.person, r.giftName, r.daysUntil])).toEqual([
+      ["Mom", "Scarf", 5],
+      ["Mom", "Book", 5],
+      ["Dad", "Tie", 25],
+    ]);
+    expect(rows[0]).toMatchObject({
+      status: "planned",
+      editLabel: "Edit Scarf for Mom",
+      occasion: { name: "Birthday", dateLabel: "Mon, Oct 19, 2026", category: "birthday" },
+    });
+    expect(rows[2]).toMatchObject({ status: "purchased", purchaseDateLabel: "Thu, Oct 8, 2026" });
+    expect(new Set(rows.map((r) => r.id)).size).toBe(3);
+  });
+
+  it("keeps past and undated gifts: upcoming, then most recent past, then no date", () => {
+    const rows = buildDateRows(
+      [
         {
           fullName: "Mom",
-          gifts: [gift("Scarf", "2026-10-19"), gift("Book", "2026-10-19", "purchased", "2026-10-09")],
+          gifts: [
+            { name: "Idea", status: {} },
+            gift("Long ago", "2026-09-01"),
+            gift("Soon", "2026-10-20"),
+            gift("Recent", "2026-10-01"),
+          ],
         },
       ],
       today
     );
 
-    expect(rows.map((r) => [r.person, r.daysUntil])).toEqual([["Mom", 5], ["Dad", 25]]);
-    expect(rows[0]).toMatchObject({
-      giftCount: 2,
-      giftsToBuy: 1,
-      status: "planned",
-      occasion: { name: "Birthday", dateLabel: "Mon, Oct 19, 2026", category: "birthday" },
-    });
-    expect(rows[1]).toMatchObject({ status: "purchased", purchaseDateLabel: "Thu, Oct 8, 2026" });
-  });
-
-  it("leaves out past occasions and gifts without a date", () => {
-    const rows = buildDateRows(
-      [{ fullName: "Mom", gifts: [gift("Old", "2026-10-01"), { name: "Idea", status: {} }] }],
-      today
-    );
-
-    expect(rows).toEqual([]);
+    expect(rows.map((r) => [r.giftName, r.daysUntil])).toEqual([
+      ["Soon", 6],
+      ["Recent", -13],
+      ["Long ago", -43],
+      ["Idea", null],
+    ]);
+    expect(rows[3].occasion.dateLabel).toBe("No date");
   });
 });
 
 describe("summarize", () => {
-  it("counts dates in the next 30 days by category and gifts left to buy", () => {
-    const row = (daysUntil, category, giftsToBuy, giftCount = 1) => ({
-      daysUntil,
-      occasion: { category },
-      giftsToBuy,
-      giftCount,
-    });
-    const summary = summarize([
-      row(5, "birthday", 2),
-      row(10, "birthday", 0),
-      row(17, "halloween", 0),
-      row(25, "other", 0),
-      row(43, "birthday", 1),
-      row(50, "other", 0, 0),
-    ]);
+  it("counts gifts in the next 30 days, left to buy and without a date", () => {
+    const row = (daysUntil, status = "planned") => ({ daysUntil, status });
 
-    expect(summary.soon).toEqual({ value: 4, description: "2 birthdays, 1 holiday, 1 other" });
-    expect(summary.toBuy).toEqual({ value: 3, description: "Across 2 upcoming dates" });
-    expect(summary.unplanned.value).toBe(1);
+    expect(
+      summarize([row(0), row(30, "purchased"), row(31), row(-1), row(null)])
+    ).toEqual({ soon: 2, toBuy: 4, undated: 1 });
   });
 });
 

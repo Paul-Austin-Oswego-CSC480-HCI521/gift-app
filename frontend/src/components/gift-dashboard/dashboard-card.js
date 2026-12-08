@@ -14,7 +14,7 @@ export class DashboardCard extends LitElement {
     heading: { type: String },
     description: { type: String },
     addLabel: { type: String, attribute: "add-label" },
-    total: { type: Number },
+    total: {}, // a count, or a dash when it could not be loaded
     viewAllHref: { type: String, attribute: "view-all-href" },
     // Visually hidden text after "View all" so the link name is unique, e.g. "People".
     viewAllLabel: { type: String, attribute: "view-all-label" },

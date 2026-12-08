@@ -10,28 +10,30 @@ import "../../styles/page-templates.css";
 export default {
   title: "Custom Components/Dashboard",
   component: "gift-dashboard",
-  render: ({ user, loading, error, onAddPerson, onAddGift, onAddDate }) => html`
+  render: ({ user, wishlist, loading, error, onAddPerson, onAddGift, onAddItem }) => html`
     <gift-dashboard
       .user=${user}
+      .wishlist=${wishlist}
       ?loading=${loading}
       error=${error}
       @add-person=${onAddPerson}
       @add-gift=${onAddGift}
-      @add-date=${onAddDate}
+      @add-item=${onAddItem}
     ></gift-dashboard>
   `,
   argTypes: {
     onAddPerson: { table: { disable: true } },
     onAddGift: { table: { disable: true } },
-    onAddDate: { table: { disable: true } },
+    onAddItem: { table: { disable: true } },
   },
   args: {
     user,
+    wishlist: [{ id: 1, giftName: "Azul", status: "Wanted" }],
     loading: false,
     error: "",
     onAddPerson: fn(),
     onAddGift: fn(),
-    onAddDate: fn(),
+    onAddItem: fn(),
   },
 };
 
@@ -43,8 +45,8 @@ const renderedDashboard = async (canvasElement) => {
   await Promise.all(cards.map((card) => card.updateComplete));
   const buttons = cards.map((card) => card.shadowRoot.querySelector("cds-button"));
   await Promise.all(buttons.map((button) => button.updateComplete));
-  const [addPerson, addGift, addDate] = buttons;
-  return { addPerson, addGift, addDate };
+  const [addPerson, addGift, addItem] = buttons;
+  return { addPerson, addGift, addItem };
 };
 
 export const Default = {};
@@ -54,7 +56,7 @@ export const LoadError = { args: { user: null, error: "API request to /user/1 fa
 
 export const AddButtonsEmitEvents = {
   play: async ({ canvasElement, args, step }) => {
-    const { addPerson, addGift, addDate } = await renderedDashboard(canvasElement);
+    const { addPerson, addGift, addItem } = await renderedDashboard(canvasElement);
     await step("Click Add Person", async () => {
       await userEvent.click(addPerson);
       await waitFor(() => expect(args.onAddPerson).toHaveBeenCalledTimes(1));
@@ -63,11 +65,11 @@ export const AddButtonsEmitEvents = {
     await step("Click Add Gift", async () => {
       await userEvent.click(addGift);
       await waitFor(() => expect(args.onAddGift).toHaveBeenCalledTimes(1));
-      expect(args.onAddDate).not.toHaveBeenCalled();
+      expect(args.onAddItem).not.toHaveBeenCalled();
     });
-    await step("Click Add Date", async () => {
-      await userEvent.click(addDate);
-      await waitFor(() => expect(args.onAddDate).toHaveBeenCalledTimes(1));
+    await step("Click Add Item", async () => {
+      await userEvent.click(addItem);
+      await waitFor(() => expect(args.onAddItem).toHaveBeenCalledTimes(1));
     });
   },
 };
@@ -75,15 +77,15 @@ export const AddButtonsEmitEvents = {
 export const LoadingBlocksActions = {
   args: { user: null, loading: true },
   play: async ({ canvasElement, args, step }) => {
-    const { addPerson, addGift, addDate } = await renderedDashboard(canvasElement);
+    const { addPerson, addGift, addItem } = await renderedDashboard(canvasElement);
     await step("All three Add buttons are disabled while loading", async () => {
-      for (const button of [addPerson, addGift, addDate]) expect(button.disabled).toBe(true);
+      for (const button of [addPerson, addGift, addItem]) expect(button.disabled).toBe(true);
     });
     await step("Clicking them emits nothing", async () => {
-      for (const button of [addPerson, addGift, addDate]) await userEvent.click(button);
+      for (const button of [addPerson, addGift, addItem]) await userEvent.click(button);
       expect(args.onAddPerson).not.toHaveBeenCalled();
       expect(args.onAddGift).not.toHaveBeenCalled();
-      expect(args.onAddDate).not.toHaveBeenCalled();
+      expect(args.onAddItem).not.toHaveBeenCalled();
     });
   },
 };
