@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildDateRows, categoryFor, summarize } from "./all-gifts-model.js";
+import {
+  buildDateRows,
+  buildGiftUpdate,
+  categoryFor,
+  findGift,
+  statusChoice,
+  summarize,
+} from "./all-gifts-model.js";
 
 const today = new Date("2026-10-14T12:00:00");
 const gift = (name, date, stage = "updated", purchaseDate = null) => ({
@@ -74,5 +81,78 @@ describe("categoryFor", () => {
     expect(categoryFor("Mom's Birthday")).toBe("birthday");
     expect(categoryFor("Christmas")).toBe("holiday");
     expect(categoryFor("Graduation")).toBe("other");
+  });
+});
+
+describe("findGift", () => {
+  const people = [{ id: 1, fullName: "Mom", gifts: [{ id: 7, name: "Scarf" }, { name: "No id" }] }];
+
+  it("returns the stored person and gift behind a row id", () => {
+    expect(findGift(people, "1|7")).toEqual({ person: people[0], gift: people[0].gifts[0] });
+  });
+
+  it("does not match unknown ids or the position used for a gift without an id", () => {
+    expect(findGift(people, "1|99")).toBeNull();
+    expect(findGift(people, "1|1")).toBeNull();
+  });
+});
+
+describe("buildGiftUpdate", () => {
+  const stored = {
+    id: 7,
+    name: "Scarf",
+    type: "clothing",
+    status: { id: 3, stage: "gifted" },
+    occasion: { id: 5, name: "Birthday", date: "2027-01-15" },
+    purchaseDate: "2026-12-01",
+    price: 25.5,
+  };
+  const unchanged = { name: "Scarf", occasionName: "Birthday", status: "need-to-buy" };
+
+  it("sends the stored gift as it was when nothing was edited", () => {
+    expect(buildGiftUpdate(stored, unchanged)).toEqual(stored);
+  });
+
+  it("changes only the edited values and keeps the status and occasion ids", () => {
+    expect(
+      buildGiftUpdate(stored, { name: "Hat", occasionName: "Holiday", status: "purchased" })
+    ).toEqual({
+      ...stored,
+      name: "Hat",
+      status: { id: 3, stage: "purchased" },
+      occasion: { id: 5, name: "Holiday", date: "2027-01-15" },
+    });
+    expect(stored.name).toBe("Scarf");
+  });
+
+  it("marks a purchased gift as still to buy", () => {
+    const purchased = { ...stored, status: { id: 3, stage: "purchased" } };
+    expect(statusChoice(purchased)).toBe("purchased");
+    expect(buildGiftUpdate(purchased, unchanged).status).toEqual({ id: 3, stage: "updated" });
+  });
+
+  it("keeps a stored date when the occasion name is cleared", () => {
+    expect(buildGiftUpdate(stored, { ...unchanged, occasionName: "" }).occasion).toEqual({
+      id: 5,
+      name: null,
+      date: "2027-01-15",
+    });
+  });
+
+  it("drops an occasion with no date when its name is cleared", () => {
+    const undated = { ...stored, occasion: { id: 5, name: "Birthday" } };
+    expect(buildGiftUpdate(undated, { ...unchanged, occasionName: "" })).not.toHaveProperty("occasion");
+  });
+
+  it("adds a status and occasion to a gift that has neither only when they are edited", () => {
+    const bare = { id: 8, name: "Idea" };
+    const edits = { name: "Idea", occasionName: "", status: "need-to-buy" };
+
+    expect(buildGiftUpdate(bare, edits)).toEqual(bare);
+    expect(buildGiftUpdate(bare, { ...edits, occasionName: "Holiday", status: "purchased" })).toEqual({
+      ...bare,
+      status: { stage: "purchased" },
+      occasion: { name: "Holiday" },
+    });
   });
 });
