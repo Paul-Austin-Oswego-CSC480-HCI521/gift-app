@@ -17,6 +17,7 @@ function fakeApi(onPut) {
       await onPut(state, JSON.parse(options.body));
       return null;
     }
+    if (path.endsWith("/wished_items")) return [];
     state.gets += 1;
     return {
       fullName: "Test User",
@@ -138,6 +139,7 @@ describe("dashboard add dialogs", () => {
         state.posts.push({ path, body: JSON.parse(options.body) });
         return onPost();
       }
+      if (path.endsWith("/wished_items")) return [];
       state.gets += 1;
       return { fullName: "Test User", people: [{ id: 1, fullName: "Alex", gifts: [] }] };
     });
@@ -212,5 +214,30 @@ describe("dashboard add dialogs", () => {
     expect(modal.saving).toBe(false);
     expect(dashboard.success).toBe("");
     expect(modalRoot(modal)).not.toBeNull();
+  });
+});
+
+describe("dashboard wishlist card", () => {
+  const user = { fullName: "Test User", people: [] };
+
+  it("shows the saved wishlist items", async () => {
+    const apiFetch = vi.fn(async (path) =>
+      path.endsWith("/wished_items") ? [{ id: 1, giftName: "Azul", status: { stage: "updated" } }] : user);
+    const dashboard = await openPage({ apiFetch });
+
+    await vi.waitFor(() => expect(dashboard.wishlist.map((item) => item.giftName)).toEqual(["Azul"]));
+    expect(dashboard.wishlistError).toBe("");
+  });
+
+  it("keeps the rest of the dashboard when the wishlist fails", async () => {
+    const apiFetch = vi.fn(async (path) => {
+      if (path.endsWith("/wished_items")) throw httpError(500);
+      return user;
+    });
+    const dashboard = await openPage({ apiFetch });
+
+    await vi.waitFor(() => expect(dashboard.wishlistError).not.toBe(""));
+    expect(dashboard.user).toEqual(user);
+    expect(dashboard.error).toBe("");
   });
 });

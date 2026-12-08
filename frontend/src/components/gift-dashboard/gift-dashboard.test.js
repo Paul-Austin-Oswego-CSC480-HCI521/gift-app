@@ -24,6 +24,8 @@ const user = {
   ],
 };
 
+const wishlist = [{ id: 1, giftName: "Azul", status: "Wanted" }];
+
 async function renderDashboard(props = {}) {
   const dashboard = document.createElement("gift-dashboard");
   Object.assign(dashboard, props);
@@ -58,23 +60,24 @@ describe("gift-dashboard", () => {
   });
 
   it("shows a welcome heading and the three cards with their totals", async () => {
-    const dashboard = await renderDashboard({ user });
+    const dashboard = await renderDashboard({ user, wishlist });
     expect(dashboard.shadowRoot.querySelector("h1").textContent).toBe("Welcome!");
     const list = cards(dashboard);
     expect(list.map((c) => c.getAttribute("heading"))).toEqual([
       "People",
       "Gifts to Buy",
-      "All Gifts",
+      "My Wishlist",
     ]);
     expect(list.map((c) => c.total)).toEqual([2, 1, 1]);
   });
 
-  it("lists people, gifts to buy and all gifts as rows", async () => {
-    const [people, gifts, dates] = cards(await renderDashboard({ user }));
+  it("lists people, gifts to buy and wishlist items as rows", async () => {
+    const [people, gifts, wished] = cards(await renderDashboard({ user, wishlist }));
     expect(rowHeadings(people)).toEqual(["Alex Rivera", "Sam Patel"]);
     expect(rowHeadings(gifts)).toEqual(["Coffee set"]);
     expect(gifts.querySelector("dashboard-row")).toHaveAttribute("subtitle", "November 14th, 2099");
-    expect(rowHeadings(dates)).toEqual(["Birthday"]);
+    expect(rowHeadings(wished)).toEqual(["Azul"]);
+    expect(wished.querySelector("dashboard-row")).toHaveAttribute("subtitle", "Wanted");
   });
 
   it("leaves purchased gifts out of Gifts to Buy", async () => {
@@ -96,26 +99,17 @@ describe("gift-dashboard", () => {
     expect(rowHeadings(gifts)).toEqual(["Mug"]);
   });
 
-  it("lists each upcoming date once, soonest first, and skips past dates", async () => {
-    const gift = (name, occasion) => ({ name, status: { stage: "updated" }, occasion });
-    const dashboard = await renderDashboard({
-      user: {
-        people: [
-          {
-            fullName: "Alex",
-            gifts: [
-              gift("A", { name: "Later", date: "2099-12-25" }),
-              gift("B", { name: "Sooner", date: "2099-01-05" }),
-              gift("C", { name: "Sooner", date: "2099-01-05" }),
-              gift("D", { name: "Old", date: "2000-01-01" }),
-            ],
-          },
-        ],
-      },
-    });
-    const dates = cards(dashboard)[2];
-    expect(rowHeadings(dates)).toEqual(["Sooner", "Later"]);
-    expect(dates.total).toBe(2);
+  it("links Gifts to Buy to All Gifts and the wishlist card to My Wish List", async () => {
+    const [, gifts, wished] = cards(await renderDashboard({ user }));
+    expect(gifts).toHaveAttribute("view-all-href", "/all-gifts");
+    expect(wished).toHaveAttribute("view-all-href", "/my-wishlist");
+  });
+
+  it("says the wishlist could not load instead of showing a zero", async () => {
+    const dashboard = await renderDashboard({ user, wishlistError: "Offline" });
+    const banner = dashboard.shadowRoot.querySelector('[data-testid="dashboard-wishlist-error-banner"]');
+    expect(banner).toHaveAttribute("subtitle", "Offline");
+    expect(cards(dashboard)[2].total).toBe("—");
   });
 
   it("disables the Add buttons while loading", async () => {
@@ -127,12 +121,12 @@ describe("gift-dashboard", () => {
     expect(cards(dashboard).every((c) => c.disabled)).toBe(true);
   });
 
-  it("emits add-person, add-gift and add-date when a card's Add button fires", async () => {
+  it("emits add-person, add-gift and add-item when a card's Add button fires", async () => {
     const dashboard = await renderDashboard({ user });
     const handlers = {
       "add-person": vi.fn(),
       "add-gift": vi.fn(),
-      "add-date": vi.fn(),
+      "add-item": vi.fn(),
     };
     for (const [name, fn] of Object.entries(handlers)) {
       document.body.addEventListener(name, fn);

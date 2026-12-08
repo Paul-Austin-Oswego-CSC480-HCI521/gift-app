@@ -50,3 +50,11 @@ test.describe("my wish list", () => {
     expect(posts(calls)).toHaveLength(0);
   });
 });
+
+test("the preferences cards show the saved preferences", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/my-wishlist");
+
+  await expect(page.getByTestId("preferences-interests-card")).toContainText("Yoga, travel");
+  await expect(page.getByTestId("preferences-dislikes-card")).toContainText("Strong fragrances");
+});

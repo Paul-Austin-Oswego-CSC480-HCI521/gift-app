@@ -1,8 +1,11 @@
-# Person profile preferences
+# Preference cards
 
-How the "Preferences" cards in `src/components/gift-people-profile/gift-people-profile.js` get filled.
+How the "Preferences" cards get filled, on the person profile (`gift-people-profile`) and on My Wish
+List (`gift-preferences-header`). Both format values with `src/components/shared/preference-display.js`.
 
 ## Where the data comes from
+
+My Wish List reads your own record from `GET /user/{userId}/preferences` (404 means none saved yet).
 
 `GET /user/{userId}/person/{personId}` returns the person with a `preferences` object. The backend
 (`PersonResource.getPerson`) looks for an account with the person's email and copies that account's

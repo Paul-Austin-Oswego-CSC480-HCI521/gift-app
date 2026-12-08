@@ -7,6 +7,7 @@ import { createPerson } from "../api/people.js";
 import { postOnce } from "../api/idempotency.js";
 import { getUserId, clearAccessToken } from "../auth/token-store.js";
 import { routes } from "../config/routes.js";
+import { loadWishlist } from "../api/wishlist.js";
 
 const dashboard = document.querySelector("gift-dashboard");
 const addGiftModal = document.getElementById("add-gift-modal");
@@ -21,6 +22,7 @@ async function loadData() {
     dashboard.user = userData;
 
     addGiftModal.people = userData.people ?? [];
+    await refreshWishlist();
   } catch (error) {
     if (error.status === 401) {
       clearAccessToken();
@@ -105,6 +107,21 @@ async function saveFromModal(modal, card, save, failure) {
   return true;
 }
 
+async function refreshWishlist() {
+  try {
+    dashboard.wishlist = await loadWishlist();
+    dashboard.wishlistError = "";
+  } catch (error) {
+    if (error.status === 401) {
+      clearAccessToken();
+      window.location.replace("/");
+      return;
+    }
+    dashboard.wishlist = [];
+    dashboard.wishlistError = "Check your connection and reload the page.";
+  }
+}
+
 async function addGift(event) {
   const { personId, gift } = event.detail;
   await saveFromModal(
@@ -135,8 +152,8 @@ function openModal(modal) {
 dashboard.addEventListener("gift-toggle", toggleGift);
 dashboard.addEventListener("add-gift", () => openModal(addGiftModal));
 dashboard.addEventListener("add-person", () => openModal(addPersonModal));
-dashboard.addEventListener("add-date", () => {
-  window.location.assign(routes.gifts.path);
+dashboard.addEventListener("add-item", () => {
+  window.location.assign(routes.wishlist.path);
 });
 dashboard.addEventListener("dashboard-reload", loadData);
 addGiftModal.addEventListener("gift-submit", addGift);

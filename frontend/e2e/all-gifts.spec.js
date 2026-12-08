@@ -8,8 +8,16 @@ test("View all gifts", async ({ page }) => {
   // The table should contain people from the mock data
   await expect(page.getByText('Jaritza Lopez', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Maureen Hart', { exact: true })).toBeVisible();
-  // The table should contain occasion names
-  await expect(page.getByText('Birthday', { exact: true })).toBeVisible();
-  await expect(page.getByText('Anniversary', { exact: true })).toBeVisible();
-  await expect(page.getByText('Holiday', { exact: true })).toBeVisible();
+  // Each gift has its own row, showing its name and occasion
+  await expect(page.getByText('Noise-cancelling headphones', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Birthday · /)).toBeVisible();
+  await expect(page.getByText(/^Anniversary · /)).toBeVisible();
+  await expect(page.getByText(/^Holiday · /)).toBeVisible();
+
+  // The status filter narrows the list
+  await page.getByTestId('all-gifts-filter-button').click();
+  await page.getByText('Not purchased', { exact: true }).first().waitFor();
+  await page.locator('cds-radio-button[value="purchased"] label').click();
+  await expect(page.getByText('Hiking boots', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ceramic planter', { exact: true })).toHaveCount(0);
 });

@@ -15,6 +15,9 @@ export class GiftMyWishlist extends LitElement {
     error: { type: String },
     saveError: { type: String },
     saveSuccess: { type: String },
+    preferences: { attribute: false },
+    preferencesLoading: { type: Boolean },
+    preferencesError: { type: String },
   };
 
   static styles = [pageContentStyles, notificationTheme];
@@ -27,6 +30,9 @@ export class GiftMyWishlist extends LitElement {
     this.error = "";
     this.saveError = "";
     this.saveSuccess = "";
+    this.preferences = null;
+    this.preferencesLoading = false;
+    this.preferencesError = "";
   }
 
   // `saving` reaches the table through this component's render, and the table ignores
@@ -42,7 +48,11 @@ export class GiftMyWishlist extends LitElement {
     return html`
       <header class="page-header">
         <h1 data-testid="my-wishlist-heading">My Wish List</h1>
-        <gift-preferences-header></gift-preferences-header>
+        <gift-preferences-header
+          .preferences=${this.preferences}
+          ?loading=${this.preferencesLoading}
+          .error=${this.preferencesError}
+        ></gift-preferences-header>
       </header>
       <div class="live-region" aria-live="polite" data-testid="my-wishlist-live-region">
         ${this.saveSuccess ? html`<cds-inline-notification open role="group" data-testid="my-wishlist-save-success" aria-label="Close notification"

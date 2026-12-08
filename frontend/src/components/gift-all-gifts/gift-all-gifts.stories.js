@@ -52,15 +52,16 @@ export const SearchFiltersRows = {
   },
 };
 
-export const FilterToGiftsToBuy = {
+export const FilterByStatus = {
   play: async ({ canvasElement, step }) => {
     const host = await settle(canvasElement);
+    const people = () => host.shadowRoot.querySelector("gift-dates-table").dates.map((d) => d.person);
 
-    await step("filter keeps only dates with gifts left to buy", async () => {
+    await step("open the filter and pick Not purchased", async () => {
       await userEvent.click(host.shadowRoot.querySelector("cds-icon-button"));
-      await waitFor(() =>
-        expect(host.shadowRoot.querySelector("gift-dates-table").dates.map((d) => d.person)).toEqual(["Mom"])
-      );
+      const radio = host.shadowRoot.querySelector('cds-radio-button[value="unpurchased"]');
+      await userEvent.click(radio.shadowRoot.querySelector("label"));
+      await waitFor(() => expect(people()).toEqual(["Mom"]));
     });
   },
 };
