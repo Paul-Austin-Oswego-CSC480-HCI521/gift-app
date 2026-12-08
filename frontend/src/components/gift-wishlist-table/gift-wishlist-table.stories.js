@@ -72,3 +72,16 @@ export const Filter = {
     });
   },
 };
+
+export const EditorOnly = {
+  render: () => html`<gift-wishlist-table editor-only></gift-wishlist-table>`,
+  play: async ({ canvasElement }) => {
+    const { host, root } = await renderedForm(canvasElement, "gift-wishlist-table");
+    host.openEditor();
+    await host.updateComplete;
+    expect(root.querySelector("gift-tile")).toBeNull();
+    const { testid } = await renderedModal(host);
+    await clickButton(testid("wishlist-editor-cancel-button"));
+    await waitFor(() => expect(root.querySelector("gift-modal")).toBeNull());
+  },
+};

@@ -315,7 +315,7 @@ export class GiftingPeopleProfile extends LitElement {
           .saveError=${this.saveError}
           .items=${items}
           .listTitle=${`${this.personName}'s list`}
-          .addButtonLabel=${"Add to Gift"}
+          .addButtonLabel=${"Add Gift"}
           priority-preview
         ></gift-wishlist-table>
       </section>

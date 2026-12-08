@@ -92,3 +92,29 @@ test.describe("adding from the dashboard", () => {
     await expect(page.getByTestId("gift-modal-name-input").locator("input")).toHaveValue("Telescope");
   });
 });
+
+test("Add Item opens on the dashboard and Cancel restores focus", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const add = page.getByTestId("dashboard-wishlist-add-button");
+  await add.click();
+  await expect(page.getByTestId("wishlist-editor-item-input")).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByTestId("wishlist-editor-cancel-button").click();
+  await expect(page.getByTestId("wishlist-editor-modal")).toHaveCount(0);
+  await expect(add.locator("button")).toBeFocused();
+});
+
+test("Add Item saves and refreshes the dashboard wishlist", async ({ page }) => {
+  const { calls } = await mockApi(page);
+  await signIn(page);
+  await page.goto("/dashboard");
+  await page.getByTestId("dashboard-wishlist-add-button").click();
+  await page.getByTestId("wishlist-editor-item-input").locator("input").fill("Telescope");
+  await page.getByTestId("wishlist-editor-price-input").locator("input").fill("25.00");
+  await page.getByTestId("wishlist-editor-save-button").click();
+  await expect(page.getByTestId("wishlist-editor-modal")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect.poll(() => calls.filter(call => call.method === "GET" && call.path.endsWith("/wished_items")).length).toBeGreaterThan(1);
+  expect(posts(calls).map(call => call.body)).toEqual([expect.objectContaining({ giftName: "Telescope", value: "25.00" })]);
+});

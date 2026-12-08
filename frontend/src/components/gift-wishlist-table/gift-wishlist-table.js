@@ -22,6 +22,7 @@ const editorTestIds = {
 
 export class WishlistTable extends LitElement {
   static properties = {
+    editorOnly: { type: Boolean, attribute: "editor-only" },
     items: { attribute: false }, loading: { type: Boolean }, saving: { type: Boolean }, listTitle: { type: String }, addButtonLabel: { type: String },
     error: { type: String }, saveError: { type: String },
     // Set where the backend cannot store priority yet, so the editor says so.
@@ -67,6 +68,7 @@ export class WishlistTable extends LitElement {
       item.giftName.toLowerCase().includes(query) &&
       groups.every(([key, selected]) => !selected.length || selected.includes(item[key])));
   }
+  openEditor() { this._edit(); }
   _edit(item = null) {
     this._opener = this.renderRoot.activeElement;
     this.saveError = ""; this._errors = {};
@@ -76,6 +78,7 @@ export class WishlistTable extends LitElement {
     if (this.saving) return;
     this._draft = null;
     this._opener?.focus();
+    this.dispatchEvent(new CustomEvent("editor-closed", { bubbles: true, composed: true }));
   }
   _submit() {
     if (this.saving || !this._draft) return;
@@ -140,6 +143,7 @@ export class WishlistTable extends LitElement {
       @modal-closed=${() => this.closeEditor()}></gift-modal>`;
   }
   render() {
+    if (this.editorOnly) return this._editor();
     const rows = this.filteredItems;
     const page = Math.min(this._page, Math.max(1, Math.ceil(rows.length / this._pageSize)));
     return html`<gift-tile data-testid="wishlist-card"><div class="card"><h2 data-testid="wishlist-title">${this.listTitle}</h2>
