@@ -316,6 +316,7 @@ export class GiftingPeopleProfile extends LitElement {
           .items=${items}
           .listTitle=${`${this.personName}'s list`}
           .addButtonLabel=${"Add Gift"}
+          .emptyMessage=${`${this.personName} has no gifts yet. Use Add Gift to start their list.`}
           priority-preview
         ></gift-wishlist-table>
       </section>

@@ -23,6 +23,7 @@ const editorTestIds = {
 export class WishlistTable extends LitElement {
   static properties = {
     editorOnly: { type: Boolean, attribute: "editor-only" },
+    emptyMessage: { type: String, attribute: "empty-message" },
     items: { attribute: false }, loading: { type: Boolean }, saving: { type: Boolean }, listTitle: { type: String }, addButtonLabel: { type: String },
     error: { type: String }, saveError: { type: String },
     // Set where the backend cannot store priority yet, so the editor says so.
@@ -59,6 +60,7 @@ export class WishlistTable extends LitElement {
     this.error = ""; this.saveError = ""; this._query = "";
     this._page = 1; this._pageSize = 7; this._filters = []; this._draftFilters = [];
     this._filterOpen = false; this._draft = null; this._errors = {};
+    this.emptyMessage = "Your wish list is empty. Add an item you would like to receive.";
   }
   get filteredItems() {
     const query = this._query.trim().toLowerCase();
@@ -168,7 +170,7 @@ export class WishlistTable extends LitElement {
       </div>
       ${this.error ? html`<cds-inline-notification open data-testid="wishlist-error-banner" kind="error" title="Could not load wish list" subtitle=${this.error} hide-close-button></cds-inline-notification>` : nothing}
       ${this.loading ? html`<p role="status" data-testid="wishlist-loading">Loading wish list…</p>` : nothing}
-      ${!this.loading && !this.error && !rows.length ? html`<p role="status" data-testid="wishlist-empty-message">${this.items.length ? "No matching items. Try another search or reset the filters." : "Your wish list is empty. Add an item you would like to receive."}</p>` : nothing}
+      ${!this.loading && !this.error && !rows.length ? html`<p role="status" data-testid="wishlist-empty-message">${this.items.length ? "No matching items. Try another search or reset the filters." : this.emptyMessage}</p>` : nothing}
       <div class="scroll"><cds-table data-testid="wishlist-table" aria-label="My wish list">
         <cds-table-head><cds-table-header-row>${["Item", "Priority", "Status", "Added"].map(label => html`<cds-table-header-cell>${label}</cds-table-header-cell>`)}</cds-table-header-row></cds-table-head>
         <cds-table-body>${rows.slice((page - 1) * this._pageSize, page * this._pageSize).map((item, index) => {
