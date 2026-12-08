@@ -41,7 +41,6 @@ export class GiftPreferencesHeader extends LitElement {
         </cds-tile>
         ${[["Sizes", "Unknown"], ["Interests", "Music"], ["Dislikes", "Reading"]].map(([label, value]) => html`<cds-tile class="card" data-testid="preferences-${label.toLowerCase()}-card"><h3>${label}</h3><span>${value}</span>${this._preferenceLink(label)}</cds-tile>`)}
       </div>
-      <p class="note">Preview only — these are sample preferences, not saved account information.</p>
     </cds-tile></section>`;
   }
 }

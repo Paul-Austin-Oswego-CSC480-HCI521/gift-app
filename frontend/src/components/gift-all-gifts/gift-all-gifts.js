@@ -6,6 +6,8 @@ import "@carbon/web-components/es/components/notification/index.js";
 import "@carbon/web-components/es/components/pagination/index.js";
 import "@carbon/web-components/es/components/search/index.js";
 import { iconLoader } from "@carbon/web-components/es/globals/internal/icon-loader.js";
+import "@carbon/web-components/es/components/popover/index.js";
+import "@carbon/web-components/es/components/radio-button/index.js";
 import ArrowRight16 from "@carbon/icons/es/arrow--right/16.js";
 import Filter16 from "@carbon/icons/es/filter/16.js";
 import "../gift-dates-table/gift-dates-table.js";
@@ -16,6 +18,11 @@ import { pageContentStyles } from "../../styles/page-content.js";
 import { summarize } from "./all-gifts-model.js";
 
 const PAGE_SIZES = [5, 10, 20];
+const STATUS_FILTERS = {
+  all: () => true,
+  unpurchased: (date) => date.status !== "purchased",
+  purchased: (date) => date.status === "purchased",
+};
 
 // Figma "Upcoming Dates" frame (5:25841): title, three metric tiles, a search + filter toolbar, then
 // the dates list with pagination. It renders what it is given (`dates`, `loading`, `error`) so
@@ -27,7 +34,8 @@ export class GiftAllGifts extends LitElement {
     loading: { type: Boolean, reflect: true },
     error: { type: String },
     _query: { state: true },
-    _toBuyOnly: { state: true },
+    _status: { state: true },
+    _filterOpen: { state: true },
     _page: { state: true },
     _pageSize: { state: true },
   };
@@ -103,7 +111,8 @@ export class GiftAllGifts extends LitElement {
     this.loading = false;
     this.error = "";
     this._query = "";
-    this._toBuyOnly = false;
+    this._status = "all";
+    this._filterOpen = false;
     this._page = 1;
     this._pageSize = PAGE_SIZES[0];
   }
@@ -111,7 +120,7 @@ export class GiftAllGifts extends LitElement {
   _visibleDates() {
     const query = this._query.trim().toLowerCase();
     return this.dates.filter((date) => {
-      if (this._toBuyOnly && date.status === "purchased") return false;
+    if (!STATUS_FILTERS[this._status](date)) return false;
       if (!query) return true;
       return [date.person, date.occasion?.name, date.occasion?.dateLabel].some((field) =>
         field?.toLowerCase().includes(query)
@@ -124,9 +133,19 @@ export class GiftAllGifts extends LitElement {
     this._page = 1;
   }
 
-  _onToggleFilter() {
-    this._toBuyOnly = !this._toBuyOnly;
-    this._page = 1;
+  _closeFilter() {
+    this._filterOpen = false;
+    this.renderRoot.querySelector('[data-testid="all-gifts-filter-button"]')?.focus();
+  }
+
+  _onStatusChange(event) {
+    this._status = event.detail.value;
+    this._page = 1; // avoid landing on a page that no longer exists
+    this._closeFilter();
+  }
+
+  _onFilterKeydown(event) {
+    if (event.key === "Escape" && this._filterOpen) this._closeFilter();
   }
 
   _onPagination(event) {
@@ -152,7 +171,7 @@ export class GiftAllGifts extends LitElement {
   _renderList(visible) {
     if (this.loading || this.error) return nothing;
     if (visible.length === 0) {
-      const filtered = this._query || this._toBuyOnly;
+    const filtered = this._query || this._status !== "all";
       return html`<cds-inline-notification
         data-testid="all-gifts-empty-banner"
         kind="info"
@@ -209,10 +228,7 @@ export class GiftAllGifts extends LitElement {
         : nothing}
 
       <div class="metrics">
-        ${this._metric("soon", "Dates in next 30 days", summary.soon, {
-          label: "View dates",
-          href: routes.gifts.path,
-        })}
+        ${this._metric("soon", "Gifts in next 30 days", summary.soon)}
         ${this._metric("to-buy", "Gifts still to buy", summary.toBuy)}
         ${this._metric("unplanned", "Dates with no gift planned", summary.unplanned)}
       </div>
@@ -227,17 +243,34 @@ export class GiftAllGifts extends LitElement {
           size="lg"
           @cds-search-input=${this._onSearch}
         ></cds-search>
-        <cds-icon-button
-          data-testid="all-gifts-filter-button"
-          kind=${this._toBuyOnly ? "primary" : "ghost"}
-          size="lg"
-          @click=${this._onToggleFilter}
-        >
-          ${iconLoader(Filter16, { slot: "icon" })}
-          <span slot="tooltip-content">
-            ${this._toBuyOnly ? "Show all dates" : "Show only dates with gifts to buy"}
-          </span>
-        </cds-icon-button>
+        <cds-popover ?open=${this._filterOpen} align="bottom-right" @keydown=${this._onFilterKeydown}>
+          <cds-icon-button
+            data-testid="all-gifts-filter-button"
+            kind=${this._status === "all" ? "ghost" : "primary"}
+            size="lg"
+            aria-expanded=${this._filterOpen}
+            @click=${() => { this._filterOpen = !this._filterOpen; }}
+          >
+            ${iconLoader(Filter16, { slot: "icon" })}
+            <span slot="tooltip-content">Filter by status</span>
+          </cds-icon-button>
+          <cds-popover-content>
+            <div class="filter">
+              <cds-radio-button-group
+                data-testid="all-gifts-status-group"
+                legend-text="Show"
+                name="status"
+                orientation="vertical"
+                .value=${this._status}
+                @cds-radio-button-group-changed=${this._onStatusChange}
+              >
+                <cds-radio-button label-text="All gifts" value="all"></cds-radio-button>
+                <cds-radio-button label-text="Unpurchased" value="unpurchased"></cds-radio-button>
+                <cds-radio-button label-text="Purchased" value="purchased"></cds-radio-button>
+              </cds-radio-button-group>
+            </div>
+          </cds-popover-content>
+        </cds-popover>
       </div>
 
       ${this._renderList(visible)}

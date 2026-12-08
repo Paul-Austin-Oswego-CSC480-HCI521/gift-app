@@ -48,7 +48,7 @@ export class LoginForm extends LitElement {
 
     const emailInput = this.renderRoot.querySelector("cds-text-input");
     const passwordInput = this.renderRoot.querySelector("cds-password-input");
-    const rememberMe = this.renderRoot.querySelector("cds-checkbox").checked;
+    const rememberMe = this.renderRoot.querySelector("cds-checkbox")?.checked ?? false;
     const email = emailInput.value.trim();
     const password = passwordInput.value;
     this._emailError = !email
@@ -128,8 +128,13 @@ export class LoginForm extends LitElement {
           invalid-text=${this._passwordError}
         >
         </cds-password-input>
+
+        <!--
+        If we want to do a remember me box. Otherwise leave this commented
         <cds-checkbox data-testid="login-remember-checkbox" name="remember-me" label-text="Remember me" ?disabled=${this.loading}>
         </cds-checkbox>
+        -->
+
         ${this.errorMessage
           ? html`
               <cds-inline-notification
