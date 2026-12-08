@@ -10,7 +10,8 @@ const draft = { giftName: "Azul", value: "25.00", priority: "High", status: "Wan
 // Fake API: GET returns the stored items; POST goes through `onPost`.
 function fakeApi(onPost) {
   const state = { items: [], posts: [], gets: 0 };
-  const apiFetch = vi.fn(async (_path, options = {}) => {
+  const apiFetch = vi.fn(async (path, options = {}) => {
+    if (path.endsWith("/preferences")) return { interests: "Yoga" };
     if (options.method === "POST") {
       state.posts.push(JSON.parse(options.body));
       return onPost(state, JSON.parse(options.body));
@@ -110,5 +111,44 @@ describe("my wish list: saving an item", () => {
     await vi.waitFor(() => expect(table._draft).toBeNull());
     expect(api.state.posts).toHaveLength(2);
     expect(page.saveError).toBe("");
+  });
+});
+
+describe("my wish list: preferences", () => {
+  async function open(preferences) {
+    const apiFetch = vi.fn(async (path) =>
+      path.endsWith("/preferences") ? preferences() : [{ id: 1, giftName: "Azul" }]);
+    const { clearAccessToken } = await loadPage("./my-wishlist.js", {
+      apiFetch, bodyHtml: "<gift-my-wishlist></gift-my-wishlist>",
+    });
+    await settle();
+    return { page: document.querySelector("gift-my-wishlist"), clearAccessToken };
+  }
+
+  it("passes the saved record to the header", async () => {
+    const { page } = await open(() => ({ interests: "Yoga" }));
+
+    expect(page.preferences).toEqual({ interests: "Yoga" });
+    expect(page.preferencesError).toBe("");
+  });
+
+  it("treats a 404 as nothing saved yet", async () => {
+    const { page } = await open(() => { throw httpError(404); });
+
+    expect(page.preferences).toBeNull();
+    expect(page.preferencesError).toBe("");
+  });
+
+  it("reports a failure without losing the list", async () => {
+    const { page } = await open(() => { throw httpError(500); });
+
+    expect(page.preferencesError).not.toBe("");
+    expect(page.items).toHaveLength(1);
+  });
+
+  it("signs out on a 401", async () => {
+    const { clearAccessToken } = await open(() => { throw httpError(401); });
+
+    expect(clearAccessToken).toHaveBeenCalled();
   });
 });

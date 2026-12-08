@@ -32,8 +32,8 @@ export function categoryFor(name = "") {
   return "other";
 }
 
-// One row per person and occasion (not per gift), soonest first. Past occasions and gifts without
-// an occasion date are not upcoming dates, so they are left out.
+// One row per gift, whatever its date: upcoming first (soonest first), then past (most recent
+// first), then gifts with no date.
 export function buildDateRows(people = [], today = new Date()) {
   const start = new Date(today);
   start.setHours(0, 0, 0, 0);
@@ -45,17 +45,17 @@ export function buildDateRows(people = [], today = new Date()) {
       const name = gift.occasion?.name || "Occasion";
       const purchased = gift.status?.stage === "purchased";
       const purchasedOn = purchased ? toDate(gift.purchaseDate) : null;
+      const giftName = gift.name || "Unnamed gift";
 
       rows.push({
         id: `${person.id ?? person.fullName}|${gift.id ?? index}`,
         daysUntil: date ? Math.round((date - start) / DAY_MS) : null,
         person: person.fullName,
+        giftName,
         occasion: { name, dateLabel: date ? formatDateLabel(date) : "No date", category: categoryFor(name) },
-        giftCount: 1,
-        giftsToBuy: purchased ? 0 : 1,
         status: purchased ? "purchased" : "planned",
         purchaseDateLabel: purchasedOn ? formatDateLabel(purchasedOn) : null,
-        editLabel: `Edit ${person.fullName}'s ${name.toLowerCase()}`,
+        editLabel: `Edit ${giftName} for ${person.fullName}`,
       });
     });
   }
@@ -68,36 +68,15 @@ export function buildDateRows(people = [], today = new Date()) {
   );
 }
 
-const CATEGORY_LABELS = [
-  ["birthday", "birthday", "birthdays"],
-  ["anniversary", "anniversary", "anniversaries"],
-  ["holiday", "holiday", "holidays"],
-  ["other", "other", "other"],
-];
-
-const plural = (count, one, many = `${one}s`) => (count === 1 ? one : many);
-
-// The three Figma metric tiles. Halloween is counted as a holiday.
+// The three metric tiles.
 export function summarize(rows = []) {
-const soon = rows.filter((row) =>
-    row.daysUntil !== null &&
-    row.daysUntil >= 0 &&
-    row.daysUntil <= SOON_DAYS);
-  const counts = {};
-  for (const row of soon) {
-    const category = row.occasion.category === "halloween" ? "holiday" : row.occasion.category;
-    counts[category] = (counts[category] ?? 0) + 1;
-  }
-  const breakdown = CATEGORY_LABELS.filter(([key]) => counts[key])
-    .map(([key, one, many]) => `${counts[key]} ${plural(counts[key], one, many)}`)
-    .join(", ");
-
-  const withGiftsToBuy = rows.filter((row) => row.giftsToBuy > 0);
-  const giftsToBuy = withGiftsToBuy.reduce((sum, row) => sum + row.giftsToBuy, 0);
+  const soon = rows.filter(
+    (row) => row.daysUntil !== null && row.daysUntil >= 0 && row.daysUntil <= SOON_DAYS
+  );
 
   return {
-    soon: {value: soon.length},
-    toBuy: {value: giftsToBuy},
-    unplanned: {value: rows.filter((row) => row.giftCount === 0).length},
+    soon: soon.length,
+    toBuy: rows.filter((row) => row.status !== "purchased").length,
+    undated: rows.filter((row) => row.daysUntil === null).length,
   };
 }

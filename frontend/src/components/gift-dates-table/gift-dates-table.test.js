@@ -28,20 +28,29 @@ describe("gift-dates-table", () => {
     const rows = [...table.shadowRoot.querySelectorAll("cds-table-row")];
 
     expect(rows).toHaveLength(5);
-    expect(text(rows[0])).toContain("5 DAYS Mom Birthday Mon, Oct 19, 2026");
-    expect(text(rows[1])).toContain("10 DAYS Alex Rivera Anniversary Sat, Oct 24, 2026");
+    expect(text(rows[0])).toContain("5 DAYS Mom Scarf Birthday · Mon, Oct 19, 2026");
+    expect(text(rows[1])).toContain("10 DAYS Alex Rivera Concert tickets Anniversary · Sat, Oct 24, 2026");
   });
 
   it("renders purchased and not-purchased summaries from row status", async () => {
     const table = await renderTable(allGifts);
     const rows = [...table.shadowRoot.querySelectorAll("cds-table-row")];
 
-    expect(text(rows[0])).toContain("2 gifts to buy");
+    expect(text(rows[0])).toContain("Not purchased");
     expect(text(rows[0])).not.toContain("Purchased on");
     expect(rows[0].querySelector("cds-tag")).toHaveAttribute("type", "red");
-    expect(text(rows[1])).toContain("All gifts purchased");
     expect(text(rows[1])).toContain("Purchased on Sat, Oct 10, 2026");
     expect(rows[1].querySelector("cds-tag")).toHaveAttribute("type", "green");
+  });
+
+  it("shows a dash for a gift with no date and keeps negative day counts", async () => {
+    const table = await renderTable([
+      { ...allGifts[0], daysUntil: null },
+      { ...allGifts[1], daysUntil: -3 },
+    ]);
+    const days = [...table.shadowRoot.querySelectorAll(".days__number")].map(text);
+
+    expect(days).toEqual(["—", "-3"]);
   });
 
   it("uses specific accessible labels for occasion and edit controls", async () => {
@@ -50,7 +59,7 @@ describe("gift-dates-table", () => {
 
     expect(firstRow.querySelector('cds-table-cell[aria-label="Birthday"]')).toBeInTheDocument();
     expect(firstRow.querySelector('[slot="tooltip-content"]')).toHaveTextContent(
-      "Edit Mom's birthday"
+      "Edit Scarf for Mom"
     );
   });
 

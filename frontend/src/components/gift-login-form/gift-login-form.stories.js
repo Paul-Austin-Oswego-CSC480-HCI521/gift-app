@@ -1,6 +1,6 @@
 import { html } from "lit";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
-import { nativeInput, renderedForm, typeInto } from "../../../stories/helpers/shadow.js";
+import { renderedForm, typeInto } from "../../../stories/helpers/shadow.js";
 import "./gift-login-form.js";
 
 export default {
@@ -68,10 +68,9 @@ export const InvalidEmail = {
 export const ValidSubmit = {
   play: async ({ canvasElement, args, step }) => {
     const form = await renderedForm(canvasElement, "gift-login-form");
-    await step("Fill in valid credentials and tick Remember me", async () => {
+    await step("Fill in valid credentials", async () => {
       await typeInto(form.named("email"), " user@example.com ");
       await typeInto(form.named("password"), "example-password");
-      await userEvent.click(await nativeInput(form.named("remember-me")));
     });
     await step("Submit", async () => {
       await userEvent.click(form.button);
@@ -81,7 +80,6 @@ export const ValidSubmit = {
       expect(args.onSubmit.mock.calls[0][0].detail).toEqual({
         email: "user@example.com",
         password: "example-password",
-        rememberMe: true,
       });
     });
   },

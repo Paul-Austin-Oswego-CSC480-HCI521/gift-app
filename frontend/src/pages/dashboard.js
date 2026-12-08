@@ -110,6 +110,7 @@ async function saveFromModal(modal, card, save, failure) {
 async function refreshWishlist() {
   try {
     dashboard.wishlist = await loadWishlist();
+    dashboard.wishlistError = "";
   } catch (error) {
     if (error.status === 401) {
       clearAccessToken();
@@ -117,6 +118,7 @@ async function refreshWishlist() {
       return;
     }
     dashboard.wishlist = [];
+    dashboard.wishlistError = "Check your connection and reload the page.";
   }
 }
 

@@ -7,7 +7,6 @@ const form = document.querySelector("gift-login-form");
 
 form.addEventListener("login-submit", async (event) => {
   const { email, password } = event.detail;
-  // TODO: event.detail.rememberMe is ignored until the backend supports persistent sessions.
 
   form.loading = true;
   form.errorMessage = "";

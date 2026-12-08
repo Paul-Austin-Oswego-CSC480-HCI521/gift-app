@@ -143,12 +143,6 @@ export class GiftDatesTable extends LitElement {
     });
   }
 
-  _giftSummary(date) {
-    if (date.status === "purchased") return "All gifts purchased";
-    const count = date.giftsToBuy ?? 0;
-    return `${count} ${count === 1 ? "gift" : "gifts"} to buy`;
-  }
-
   _onEdit(date) {
     this.dispatchEvent(
       new CustomEvent("date-edit", { bubbles: true, composed: true, detail: { id: date.id } })
@@ -163,7 +157,7 @@ export class GiftDatesTable extends LitElement {
       <cds-table-row data-testid="dates-row-${date.id ?? index}">
         <cds-table-cell class="days-cell">
           <span class="days">
-            <span class="days__number">${date.daysUntil}</span>
+            <span class="days__number">${date.daysUntil ?? "—"}</span>
             <span class="days__label">DAYS</span>
           </span>
         </cds-table-cell>
@@ -173,8 +167,8 @@ export class GiftDatesTable extends LitElement {
         <cds-table-cell>
           <span class="details">
             <span class="details__person">${date.person}</span>
-            <span class="details__meta">${occasion.name}</span>
-            <span class="details__meta">${occasion.dateLabel} · ${this._giftSummary(date)}</span>
+            <span class="details__meta">${date.giftName}</span>
+            <span class="details__meta">${occasion.name} · ${occasion.dateLabel}</span>
           </span>
         </cds-table-cell>
         <cds-table-cell class="status-cell">

@@ -1,18 +1,15 @@
 import { LitElement, css, html, nothing } from "lit";
 import "@carbon/web-components/es/components/icon-button/index.js";
 import "@carbon/web-components/es/components/inline-loading/index.js";
-import "@carbon/web-components/es/components/link/index.js";
 import "@carbon/web-components/es/components/notification/index.js";
 import "@carbon/web-components/es/components/pagination/index.js";
 import "@carbon/web-components/es/components/search/index.js";
 import { iconLoader } from "@carbon/web-components/es/globals/internal/icon-loader.js";
 import "@carbon/web-components/es/components/popover/index.js";
 import "@carbon/web-components/es/components/radio-button/index.js";
-import ArrowRight16 from "@carbon/icons/es/arrow--right/16.js";
 import Filter16 from "@carbon/icons/es/filter/16.js";
 import "../gift-dates-table/gift-dates-table.js";
 import "../gift-tile/gift-tile.js";
-import { routes } from "../../config/routes.js";
 import { notificationTheme } from "../../styles/notification-theme.js";
 import { pageContentStyles } from "../../styles/page-content.js";
 import { summarize } from "./all-gifts-model.js";
@@ -25,7 +22,7 @@ const STATUS_FILTERS = {
 };
 
 // Figma "Upcoming Dates" frame (5:25841): title, three metric tiles, a search + filter toolbar, then
-// the dates list with pagination. It renders what it is given (`dates`, `loading`, `error`) so
+// the gifts list with pagination. It renders what it is given (`dates`, `loading`, `error`) so
 // stories and tests need no network; the page script builds `dates` from the API. Row `date-edit`
 // events from the table bubble up unchanged.
 export class GiftAllGifts extends LitElement {
@@ -57,8 +54,7 @@ export class GiftAllGifts extends LitElement {
 
       /* Tile text. The slotted elements belong to this shadow root, so these rules reach them. */
       .metric-title,
-      .metric-value,
-      .metric-description {
+      .metric-value {
         margin: 0;
         font-weight: 400;
       }
@@ -76,11 +72,6 @@ export class GiftAllGifts extends LitElement {
         line-height: normal;
       }
 
-      .metric-description {
-        font-family: var(--font-family-body);
-        font-size: 0.9375rem; /* Figma: Roboto 15 */
-      }
-
       .toolbar {
         display: flex;
         align-items: center;
@@ -90,6 +81,12 @@ export class GiftAllGifts extends LitElement {
       cds-search {
         flex: 1;
         min-inline-size: 0;
+      }
+
+      .filter {
+        padding: var(--cds-spacing-05, 1rem);
+        text-align: start;
+        white-space: nowrap;
       }
 
       .list {
@@ -120,9 +117,9 @@ export class GiftAllGifts extends LitElement {
   _visibleDates() {
     const query = this._query.trim().toLowerCase();
     return this.dates.filter((date) => {
-    if (!STATUS_FILTERS[this._status](date)) return false;
+      if (!STATUS_FILTERS[this._status](date)) return false;
       if (!query) return true;
-      return [date.person, date.occasion?.name, date.occasion?.dateLabel].some((field) =>
+      return [date.giftName, date.person, date.occasion?.name, date.occasion?.dateLabel].some((field) =>
         field?.toLowerCase().includes(query)
       );
     });
@@ -133,19 +130,40 @@ export class GiftAllGifts extends LitElement {
     this._page = 1;
   }
 
+  updated(changed) {
+    if (changed.has("_filterOpen")) this._syncFilterExpanded();
+  }
+
+  // cds-icon-button does not pass aria-expanded to its inner <button>, which is what screen readers
+  // announce, so set it there once Carbon has rendered it.
+  async _syncFilterExpanded() {
+    const host = this.renderRoot.querySelector("cds-popover cds-icon-button");
+    await host?.updateComplete;
+    host?.shadowRoot?.querySelector("button")?.setAttribute("aria-expanded", String(this._filterOpen));
+  }
+
   _closeFilter() {
     this._filterOpen = false;
-    this.renderRoot.querySelector('[data-testid="all-gifts-filter-button"]')?.focus();
+    this.renderRoot.querySelector("cds-popover cds-icon-button")?.focus();
   }
 
   _onStatusChange(event) {
     this._status = event.detail.value;
     this._page = 1; // avoid landing on a page that no longer exists
-    this._closeFilter();
+  }
+
+  // Arrow keys change the selection too, so only a pointer click (or Enter) closes the filter.
+  // Keyboard-generated clicks have detail 0.
+  _onStatusClick(event) {
+    if (event.detail > 0) this._closeFilter();
   }
 
   _onFilterKeydown(event) {
-    if (event.key === "Escape" && this._filterOpen) this._closeFilter();
+    const fromOptions = event.composedPath().some((node) => node.localName === "cds-radio-button-group");
+    if (this._filterOpen && (event.key === "Escape" || (event.key === "Enter" && fromOptions))) {
+      event.preventDefault();
+      this._closeFilter();
+    }
   }
 
   _onPagination(event) {
@@ -153,17 +171,11 @@ export class GiftAllGifts extends LitElement {
     this._pageSize = event.detail.pageSize;
   }
 
-  _metric(testId, title, { value, description }, action) {
+  _metric(testId, title, value) {
     return html`
       <gift-tile type="metric" data-testid="all-gifts-${testId}-metric">
         <h2 slot="title" class="metric-title">${title}</h2>
         <span slot="metric" class="metric-value">${value}</span>
-        <span class="metric-description">${description}</span>
-        ${action
-          ? html`<cds-link data-testid="all-gifts-${testId}-link" href=${action.href}>
-              ${action.label}${iconLoader(ArrowRight16, { slot: "icon" })}
-            </cds-link>`
-          : nothing}
       </gift-tile>
     `;
   }
@@ -171,14 +183,14 @@ export class GiftAllGifts extends LitElement {
   _renderList(visible) {
     if (this.loading || this.error) return nothing;
     if (visible.length === 0) {
-    const filtered = this._query || this._status !== "all";
+      const filtered = this._query || this._status !== "all";
       return html`<cds-inline-notification
         data-testid="all-gifts-empty-banner"
         kind="info"
-        title=${filtered ? "No matching dates" : "No gifts"}
+        title=${filtered ? "No matching gifts" : "No gifts"}
         subtitle=${filtered
           ? "Try a different search or clear the filter."
-          : "Add an occasion to a gift to see it here."}
+          : "Add a gift to see it here."}
         hide-close-button
       ></cds-inline-notification>`;
     }
@@ -230,7 +242,7 @@ export class GiftAllGifts extends LitElement {
       <div class="metrics">
         ${this._metric("soon", "Gifts in next 30 days", summary.soon)}
         ${this._metric("to-buy", "Gifts still to buy", summary.toBuy)}
-        ${this._metric("unplanned", "Dates with no gift planned", summary.unplanned)}
+        ${this._metric("unplanned", "Gifts with no date", summary.undated)}
       </div>
 
       <div class="toolbar">
@@ -238,17 +250,21 @@ export class GiftAllGifts extends LitElement {
           data-testid="all-gifts-search-input"
           autocomplete="off"
           close-button-label-text="Clear search input"
-          label-text="Search dates or people"
-          placeholder="Search dates or people"
+          label-text="Search gifts, dates or people"
+          placeholder="Search gifts, dates or people"
           size="lg"
           @cds-search-input=${this._onSearch}
         ></cds-search>
-        <cds-popover ?open=${this._filterOpen} align="bottom-right" @keydown=${this._onFilterKeydown}>
+        <cds-popover
+          ?open=${this._filterOpen}
+          align="bottom-right"
+          @keydown=${this._onFilterKeydown}
+          @cds-popover-closed=${() => { this._filterOpen = false; }}
+        >
           <cds-icon-button
             data-testid="all-gifts-filter-button"
             kind=${this._status === "all" ? "ghost" : "primary"}
             size="lg"
-            aria-expanded=${this._filterOpen}
             @click=${() => { this._filterOpen = !this._filterOpen; }}
           >
             ${iconLoader(Filter16, { slot: "icon" })}
@@ -263,10 +279,11 @@ export class GiftAllGifts extends LitElement {
                 orientation="vertical"
                 .value=${this._status}
                 @cds-radio-button-group-changed=${this._onStatusChange}
+                @click=${this._onStatusClick}
               >
                 <cds-radio-button label-text="All gifts" value="all"></cds-radio-button>
-                <cds-radio-button label-text="Unpurchased" value="unpurchased"></cds-radio-button>
                 <cds-radio-button label-text="Purchased" value="purchased"></cds-radio-button>
+                <cds-radio-button label-text="Not purchased" value="unpurchased"></cds-radio-button>
               </cds-radio-button-group>
             </div>
           </cds-popover-content>

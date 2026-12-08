@@ -9,7 +9,7 @@ test.describe("live dashboard", () => {
     await expect(page.getByTestId("dashboard-page")).toBeVisible();
     await expect(page.getByTestId("dashboard-people-card")).toBeVisible();
     await expect(page.getByTestId("dashboard-gifts-card")).toBeVisible();
-    await expect(page.getByTestId("dashboard-all-gifts-card")).toBeVisible();
+    await expect(page.getByTestId("dashboard-wishlist-card")).toBeVisible();
   });
 
   test("sends a signed-out visitor to the login page", async ({ page }) => {

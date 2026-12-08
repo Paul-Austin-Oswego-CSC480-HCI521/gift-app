@@ -87,7 +87,7 @@ Already registered? Click **Log In** at the bottom of the form.
 
 If login fails you will see an "Unable to log in" message. Check your email and password and try again.
 
-Your session is kept for the current browser tab. Closing the tab signs you out. The **Remember me** checkbox is shown but does not do anything yet.
+Your session is kept for the current browser tab. Closing the tab signs you out.
 
 ## **For Gift Givers**
 
@@ -99,9 +99,9 @@ The Dashboard opens with a **Welcome\!** message and three summaries:
 
 - **People** — the people you are tracking  
 - **Gifts to Buy** — gifts you still need to purchase, with their dates  
-- **All Gifts** — occasions coming up soon
+- **My Wishlist** — things you would like to receive
 
-Quick actions on the Dashboard: **Add Person** and **Add Gift** open a window right there, and **Add Date** opens the All Gifts page. Each summary also has a **View all** link and an arrow on each row that opens that person, gift or date.
+Quick actions on the Dashboard: **Add Person** and **Add Gift** open a window right there, and **Add Item** opens My Wish List. Each summary also has a **View all** link.
 
 If you have not added anyone yet, the People area shows "Add a person to start tracking gifts."
 
@@ -155,15 +155,15 @@ Click **Add Gift** to save, or the **X** or the **Esc** key to close without sav
 
 ### **All Gifts**
 
-**All Gifts** lists the occasions you are planning gifts for. Three summary tiles sit at the top:
+**All Gifts** lists every gift you are tracking, whatever its date. Three summary tiles sit at the top:
 
 | Summary tile | What it tells you |
 | :---- | :---- |
-| **Dates in next 30 days** | Occasions coming up soon |
+| **Gifts in next 30 days** | Gifts for occasions coming up soon |
 | **Gifts still to buy** | How many gifts are not yet purchased |
-| **Dates with no gift planned** | Dates that still need a gift idea |
+| **Gifts with no date** | Gifts without an occasion date |
 
-The **Dates in next 30 days** tile has a **View dates** link. Below the tiles, each date shows the days remaining, the person, the date, and a status such as **Not purchased**. Use **Search dates or people** to narrow the list.
+Below the tiles, each gift shows the days until its occasion (negative once it has passed, a dash with no date), the person, the gift, the occasion and a status such as **Not purchased**. Use **Search gifts, dates or people** to narrow the list, or the filter button to show **All gifts**, **Purchased** or **Not purchased**.
 
 ## **For Gift Receivers**
 
@@ -178,7 +178,7 @@ The **Dates in next 30 days** tile has a **View dates** link. Below the tiles, e
 
 ### **Your Gift Preferences**
 
-Your Gift Preferences is where you describe yourself so others can buy for you well. From **My Wish List**, open a preference tile to reach the full page, fill in what applies, then click **Save Preferences**:
+Your Gift Preferences is where you describe yourself so others can buy for you well. **My Wish List** shows your saved colors, sizes, interests and dislikes. Open a preference tile to reach the full page, fill in what applies, then click **Save Preferences**:
 
 - **Favorite Colors**  
 - **Clothing Size** (shirt, pant, shoe, jacket, dress)  
@@ -210,7 +210,6 @@ Gift App stores the people, gifts and preferences you enter so you can see them 
 - **Web only.** There is no mobile app, and phones and tablets are not optimized.  
 - **Single account per person.** Accounts are not shared, so there is no real-time collaboration on lists.  
 - **Slow first request.** The backend sleeps when idle (see [How to Access](#how-to-access)).  
-- **Remember me** is not functional yet.  
 - **Backend restarts sign you out.** Login tokens are invalidated on redeploy, so you will need to log in again.  
 - **Pull request previews cannot log in** or call the API.
 

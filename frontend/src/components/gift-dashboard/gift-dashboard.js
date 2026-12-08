@@ -36,12 +36,12 @@ function formatDate(value) {
   return `${month} ${ordinal(d.getDate())}, ${d.getFullYear()}`;
 }
 
-// The dashboard's page content: three summary cards (People, Gifts to Buy, All Gifts).
-// It only renders what it is given (`user`, `loading`, `error`) so stories and tests need no
+// The dashboard's page content: three summary cards (People, Gifts to Buy, My Wishlist).
+// It only renders what it is given (`user`, `wishlist`, `loading`, `error`) so stories and tests need no
 // network; the page script fetches the data and listens for these events:
 //   add-person   the Add Person button was pressed (the page opens the Add Person dialog)
 //   add-gift     the Add Gift button was pressed
-//   add-date     the Add Date button was pressed
+//   add-item     the Add Item button was pressed
 //   gift-toggle  a gift checkbox changed; detail: { gift, checked }
 export class GiftDashboard extends LitElement {
   static properties = {
@@ -54,6 +54,7 @@ export class GiftDashboard extends LitElement {
     toggleError: { type: String },
     success: { type: String },
     wishlist: { attribute: false },
+    wishlistError: { type: String },
   };
 
   static styles = [
@@ -84,6 +85,7 @@ export class GiftDashboard extends LitElement {
     this.toggleError = "";
     this.success = "";
     this.wishlist = [];
+    this.wishlistError = "";
   }
 
   _emit(name, detail) {
@@ -102,7 +104,7 @@ export class GiftDashboard extends LitElement {
     button?.focus();
   }
 
-  // All three cards come from user.people[].gifts[]
+  // People and Gifts to Buy both come from user.people
   _derive() {
     const people = this.user?.people ?? [];
     const gifts = people.flatMap((p) => p.gifts ?? []);
@@ -110,14 +112,11 @@ export class GiftDashboard extends LitElement {
     // Add-gift modal saves "need to buy" as stage "updated", so filter on not-purchased.
     const toBuy = gifts.filter((g) => g.status?.stage !== "purchased");
 
-    // Unique upcoming occasions, soonest first. Only finds occasions that have a gift
-    // attached; swap for an occasions endpoint if the backend has one.
-
-    return { people, toBuy};
+    return { people, toBuy };
   }
 
   render() {
-    const { people, toBuy, dates } = this._derive();
+    const { people, toBuy } = this._derive();
 
     return html`
       <header class="page-header"><h1 data-testid="dashboard-heading">Welcome!</h1></header>
@@ -165,6 +164,16 @@ export class GiftDashboard extends LitElement {
             title="Could not update gift"
             subtitle=${this.toggleError}
             @cds-notification-closed=${() => { this.toggleError = ""; }}
+          ></cds-inline-notification>`
+        : nothing}
+
+      ${this.wishlistError
+        ? html`<cds-inline-notification
+            data-testid="dashboard-wishlist-error-banner"
+            kind="error"
+            title="Could not load your wishlist"
+            subtitle=${this.wishlistError}
+            hide-close-button
           ></cds-inline-notification>`
         : nothing}
 
@@ -247,7 +256,7 @@ export class GiftDashboard extends LitElement {
           view-all-label="My Wishlist"
           description="What items do I want?"
           add-label="Add Item"
-          .total=${this.wishlist.length}
+          .total=${this.wishlistError ? "—" : this.wishlist.length}
           @add-click=${() => this._emit("add-item")}
           ?disabled=${this.loading}
         >
