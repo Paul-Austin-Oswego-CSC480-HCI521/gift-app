@@ -80,3 +80,46 @@ export function summarize(rows = []) {
     undated: rows.filter((row) => row.daysUntil === null).length,
   };
 }
+
+// The stored person and gift behind a row id ("<personId>|<giftId>"), or null. Only real ids match:
+// buildDateRows falls back to a name or position, which the API cannot update.
+export function findGift(people = [], rowId) {
+  for (const person of people) {
+    const gift = (person.gifts ?? []).find(
+      (item) => person.id != null && item.id != null && `${person.id}|${item.id}` === rowId
+    );
+    if (gift) return { person, gift };
+  }
+  return null;
+}
+
+// The Edit Gift status radio for a stored gift, matching what its row shows.
+export function statusChoice(gift) {
+  return gift?.status?.stage === "purchased" ? "purchased" : "need-to-buy";
+}
+
+// The body for PUT /user/{uid}/gift/{gid}. The API replaces the whole gift, so this starts from the
+// stored one and changes only what was edited.
+export function buildGiftUpdate(gift, { name, occasionName, status }) {
+  const update = { ...gift };
+
+  if (name !== (gift.name ?? "").trim()) update.name = name;
+
+  if (status !== statusChoice(gift)) {
+    update.status = { ...gift.status, stage: status === "purchased" ? "purchased" : "updated" };
+  }
+
+  if (occasionName !== (gift.occasion?.name ?? "").trim()) {
+    if (occasionName) update.occasion = { ...gift.occasion, name: occasionName };
+    // A cleared name keeps a stored date; with no date there is nothing left to keep.
+    else if (gift.occasion?.date) update.occasion = { ...gift.occasion, name: null };
+    else delete update.occasion;
+  }
+
+  return update;
+}
+
+// The success message after a gift is saved, shared by All Gifts and the Dashboard.
+export function giftUpdatedMessage(giftName, personName, markedPurchased) {
+  return `"${giftName}" for ${personName} was updated${markedPurchased ? " as Purchased" : ""}.`;
+}

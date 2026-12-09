@@ -84,11 +84,72 @@ test.describe("adding from the dashboard", () => {
     expect(posts(calls)[0].body).toMatchObject({ name: "Telescope", status: { stage: "updated" } });
   });
 
+  test("Add Gift sends the occasion and its date", async ({ page }) => {
+    const { calls } = await mockApi(page);
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-gifts-add-button").click();
+    await page.getByTestId("gift-modal-name-input").locator("input").fill("Telescope");
+    await page.getByTestId("gift-modal-occasion-input").locator("input").fill("Birthday");
+    await page.getByTestId("gift-modal-date-input").locator("input").fill("2027-01-15");
+    await page.getByTestId("gift-modal-person-dropdown").click();
+    await page.locator('[data-testid^="gift-modal-person-option-"]').first().click();
+    await page.getByTestId("gift-modal-submit-button").click();
+
+    await expect(page.getByTestId("gift-modal-dialog")).toHaveCount(0);
+    expect(posts(calls)[0].body.occasion).toEqual({ name: "Birthday", date: "2027-01-15" });
+  });
+
   test("a failed Add Gift keeps the dialog open with the reason", async ({ page }) => {
     await mockApi(page, { addGift: { status: 500, body: {} } });
     await addGift(page);
 
     await expect(page.getByTestId("gift-modal-error-banner")).toBeVisible();
     await expect(page.getByTestId("gift-modal-name-input").locator("input")).toHaveValue("Telescope");
+  });
+});
+
+test("Add Item opens on the dashboard and Cancel restores focus", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const add = page.getByTestId("dashboard-wishlist-add-button");
+  await add.click();
+  await expect(page.getByTestId("wishlist-editor-item-input")).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByTestId("wishlist-editor-cancel-button").click();
+  await expect(page.getByTestId("wishlist-editor-modal")).toHaveCount(0);
+  await expect(add.locator("button")).toBeFocused();
+});
+
+test("Add Item saves and refreshes the dashboard wishlist", async ({ page }) => {
+  const { calls } = await mockApi(page);
+  await signIn(page);
+  await page.goto("/dashboard");
+  await page.getByTestId("dashboard-wishlist-add-button").click();
+  await page.getByTestId("wishlist-editor-item-input").locator("input").fill("Telescope");
+  await page.getByTestId("wishlist-editor-price-input").locator("input").fill("25.00");
+  await page.getByTestId("wishlist-editor-save-button").click();
+  await expect(page.getByTestId("wishlist-editor-modal")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect.poll(() => calls.filter(call => call.method === "GET" && call.path.endsWith("/wished_items")).length).toBeGreaterThan(1);
+  expect(posts(calls).map(call => call.body)).toEqual([expect.objectContaining({ giftName: "Telescope", value: "25.00" })]);
+});
+
+test.describe("dashboard row arrows", () => {
+  test("a person's arrow opens that person's profile", async ({ page }) => {
+    const { calls } = await mockApi(page);
+    await signIn(page);
+    await page.goto("/dashboard");
+    // The second row, so a link that always opens the first person fails.
+    await page.getByTestId("dashboard-people-row-1-open-button").click();
+    await expect(page).toHaveURL(/\/gift-people-profile\?personId=2$/);
+    await expect.poll(() => calls.some((call) => call.method === "GET" && call.path.endsWith("/person/2"))).toBe(true);
+  });
+
+  test("a wishlist arrow opens My Wish List", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-wishlist-row-0-open-button").click();
+    await expect(page).toHaveURL(/\/my-wishlist$/);
   });
 });

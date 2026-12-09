@@ -137,6 +137,32 @@ describe("gift-dashboard", () => {
     for (const fn of Object.values(handlers)) expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  async function clickArrow(dashboard, testId) {
+    const row = dashboard.shadowRoot.querySelector(`dashboard-row[test-id="${testId}"]`);
+    await row.updateComplete;
+    row.shadowRoot.querySelector(`[data-testid="${testId}-open-button"]`).click();
+  }
+
+  it("emits person-select with that row's person when a person's arrow is clicked", async () => {
+    const dashboard = await renderDashboard({ user });
+    const onSelect = vi.fn();
+    dashboard.addEventListener("person-select", onSelect);
+    await clickArrow(dashboard, "dashboard-people-row-1");
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect.mock.calls[0][0].detail.person).toBe(user.people[1]);
+  });
+
+  it("emits wishlist-select, not add-item, when a wishlist arrow is clicked", async () => {
+    const dashboard = await renderDashboard({ user, wishlist });
+    const onSelect = vi.fn();
+    const onAdd = vi.fn();
+    dashboard.addEventListener("wishlist-select", onSelect);
+    dashboard.addEventListener("add-item", onAdd);
+    await clickArrow(dashboard, "dashboard-wishlist-row-0");
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it("announces a success message in a polite region and clears it when dismissed", async () => {
     const dashboard = await renderDashboard({ user });
     const region = dashboard.shadowRoot.querySelector('[data-testid="dashboard-live-region"]');

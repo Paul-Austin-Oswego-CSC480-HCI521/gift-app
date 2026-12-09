@@ -21,3 +21,24 @@ test("View all gifts", async ({ page }) => {
   await expect(page.getByText('Hiking boots', { exact: true })).toBeVisible();
   await expect(page.getByText('Ceramic planter', { exact: true })).toHaveCount(0);
 });
+// Runs in a real browser on the whole page, where the dialog's radios and the status filter's radios
+// are both present.
+test("Edit a gift's status", async ({ page }) => {
+  const { calls } = await mockApi(page);
+  await signIn(page);
+  await page.goto("/all-gifts");
+  const row = page.locator("cds-table-row", { hasText: "Ceramic planter" });
+  await expect(row.getByText("Not purchased", { exact: true })).toBeVisible();
+  const toBuy = page.getByTestId("all-gifts-to-buy-metric").locator(".metric-value");
+  const before = Number(await toBuy.innerText());
+
+  await row.locator("cds-icon-button").click();
+  await page.getByTestId("edit-gift-modal-status-purchased-radio").click();
+  await page.getByTestId("edit-gift-modal-submit-button").click();
+
+  await expect(row.getByText("Purchased", { exact: true })).toBeVisible();
+  await expect(toBuy).toHaveText(String(before - 1));
+  await expect(page.getByTestId("all-gifts-success-banner")).toBeVisible();
+  await expect(row.locator("cds-icon-button")).toBeFocused();
+  expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+});

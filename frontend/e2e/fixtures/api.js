@@ -28,7 +28,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  *
  * Pass an override per endpoint as { status, body, delay } (delay is in milliseconds). Any part you
  * leave out keeps its default. Keys:
- *   login, signup, logout, user, people (GET list), person (GET one), addPerson, deletePerson, addGift,
+ *   login, signup, logout, user, people (GET list), person (GET one), addPerson, deletePerson, addGift, updateGift,
  *   wishlist (GET list), saveWishlistItem, preferences (GET),
  *   createPreferences (POST, the first save), savePreferences (PUT, later saves)
  * Examples:
@@ -160,6 +160,22 @@ export async function mockApi(page, overrides = {}) {
             gift.status = { stage: body?.stage ?? "updated" };
           }
           return { status: 200, body: gift };
+        }
+      }
+      return { status: 404 };
+    }),
+  );
+
+  // Replace a gift. The real API answers 204 with no body.
+  await page.route(
+    /\/user\/\d+\/gift\/\d+$/,
+    handle("updateGift", (request, body) => {
+      const id = Number(new URL(request.url()).pathname.split("/").pop());
+      for (const person of peopleList) {
+        const index = person.gifts.findIndex((gift) => gift.id === id);
+        if (index >= 0) {
+          person.gifts[index] = { ...body, id };
+          return { status: 204, body: undefined };
         }
       }
       return { status: 404 };

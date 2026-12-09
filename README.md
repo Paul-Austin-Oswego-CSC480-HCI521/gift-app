@@ -14,6 +14,7 @@
   * [Getting Started](#getting-started)   
     * [Step 1 — Create an Account](#step-1--create-an-account)   
     * [Step 2 — Log In](#step-2--log-in)   
+    * [Light and Dark Mode](#light-and-dark-mode)   
   * [For Gift Givers](#for-gift-givers)   
     * [Your Dashboard](#your-dashboard)   
     * [Managing People](#managing-people)   
@@ -23,10 +24,11 @@
   * [For Gift Receivers](#for-gift-receivers)   
     * [My Wish List](#my-wish-list)   
     * [Your Gift Preferences](#your-gift-preferences)   
-  * [Notifications & Reminders](#notifications--reminders)   
   * [Data & Privacy](#data--privacy)   
   * [Supported Browsers](#supported-browsers)   
   * [Known Limitations](#known-limitations)   
+  * [Future Developments](#future-developments)   
+    * [Notifications & Reminders](#notifications--reminders)   
   * [Glossary](#glossary)   
   * [Architecture](#architecture)   
     * [System Overview](#system-overview)   
@@ -89,6 +91,18 @@ If login fails you will see an "Unable to log in" message. Check your email and 
 
 Your session is kept for the current browser tab. Closing the tab signs you out.
 
+### **Light and Dark Mode**
+
+Choose how Gift App looks with the three icon buttons at the bottom of the side menu:
+
+| Option | What it does |
+| :---- | :---- |
+| **Light** (sun icon) | Always uses the light theme (default) |
+| **Dark** (moon icon) | Always uses the dark theme |
+| **Auto** (circular arrows icon) | Follows your computer's light or dark setting |
+
+Your choice applies to every page and is remembered in the same browser.
+
 ## **For Gift Givers**
 
 After you log in, the side menu takes you between **Dashboard**, **My Wish List**, **People** and **All Gifts**. Use **Log out** (top right) when you are done.
@@ -101,7 +115,9 @@ The Dashboard opens with a **Welcome\!** message and three summaries:
 - **Gifts to Buy** — gifts you still need to purchase, with their dates  
 - **My Wishlist** — things you would like to receive
 
-Quick actions on the Dashboard: **Add Person** and **Add Gift** open a window right there, and **Add Item** opens My Wish List. Each summary also has a **View all** link.
+Quick actions on the Dashboard: **Add Person**, **Add Gift** and **Add Item** each open a window right there. Each summary also has a **View all** link. The arrow beside a person opens their profile, and the arrow beside a wishlist item opens My Wish List.
+
+**Add Item** adds to your own wish list: enter the item and its price, choose a **Priority** and **Status**, then click **Save item** (or **Cancel**). The window closes and the **My Wishlist** summary updates. If saving fails, the window stays open so you can try again.
 
 If you have not added anyone yet, the People area shows "Add a person to start tracking gifts."
 
@@ -134,7 +150,7 @@ A person's profile shows what you know about them and the gifts you have tracked
 
 Fields with no information show **Not provided**. Use **People** in the breadcrumb to return to the list.
 
-- Click **Add to Gift** to add an item to their list. In the window that opens, enter the item, then click **Save item** (or **Cancel**).
+- Click **Add Gift** to add an item to their list. In the window that opens, enter the item, then click **Save item** (or **Cancel**).
 - Enter a price and choose a **Status**. Both are saved, and a message confirms the gift was added. **Priority** and the **Added** date are not saved yet for other people's gifts.
 - To remove a person, click **Delete person** at the bottom of their profile, then **Delete person** again in the window that opens (or **Cancel** to keep them). This also deletes every gift on their list and cannot be undone.
 
@@ -189,10 +205,6 @@ Your Gift Preferences is where you describe yourself so others can buy for you w
 
 If preferences cannot be saved or loaded, click **Retry loading**.
 
-## **Notifications & Reminders**
-
-Gift App does not send notifications or reminders yet. Upcoming dates and gifts still to buy are shown on your **Dashboard** and **All Gifts** page.
-
 ## **Data & Privacy**
 
 Gift App stores the people, gifts and preferences you enter so you can see them again when you log in. Only you can see your own account's information.
@@ -212,6 +224,14 @@ Gift App stores the people, gifts and preferences you enter so you can see them 
 - **Slow first request.** The backend sleeps when idle (see [How to Access](#how-to-access)).  
 - **Backend restarts sign you out.** Login tokens are invalidated on redeploy, so you will need to log in again.  
 - **Pull request previews cannot log in** or call the API.
+
+## **Future Developments**
+
+This feature is not part of Gift App today.
+
+### **Notifications & Reminders**
+
+Gift App does not send notifications or reminders yet. Upcoming dates and gifts still to buy are shown on your **Dashboard** and **All Gifts** page.
 
 ## **Glossary**
 
