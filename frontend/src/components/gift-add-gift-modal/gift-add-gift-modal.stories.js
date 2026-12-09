@@ -1,7 +1,7 @@
 import { html } from "lit";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { carbonRadioAriaReadonly } from "../../../stories/helpers/a11y.js";
-import { clickButton, renderedModal, typeInto } from "../../../stories/helpers/shadow.js";
+import { clickButton, nativeInput, renderedModal, typeInto } from "../../../stories/helpers/shadow.js";
 import "./gift-add-gift-modal.js";
 
 const people = [{ id: "example-person", fullName: "Example Recipient" }];
@@ -45,6 +45,11 @@ export const SubmitGift = {
       await typeInto(named("gift-name"), "Lego set");
     });
 
+    await step("Enter the occasion date", async () => {
+      await userEvent.type(await nativeInput(named("date")), "2027-01-15");
+      await waitFor(() => expect(named("date").value).toBe("2027-01-15"));
+    });
+
     await step("Choose a recipient", async () => {
       const dropdown = named("person-id");
       await userEvent.click(dropdown.shadowRoot.querySelector("[part='trigger-button']") ?? dropdown);
@@ -66,7 +71,7 @@ export const SubmitGift = {
       await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
       expect(args.onSubmit.mock.calls[0][0].detail).toMatchObject({
         personId: "example-person",
-        gift: { name: "Lego set", status: { stage: "purchased" } },
+        gift: { name: "Lego set", status: { stage: "purchased" }, occasion: { date: "2027-01-15" } },
       });
     });
   },
