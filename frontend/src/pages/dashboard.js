@@ -152,6 +152,10 @@ function openModal(modal) {
 dashboard.addEventListener("gift-toggle", toggleGift);
 dashboard.addEventListener("add-gift", () => openModal(addGiftModal));
 dashboard.addEventListener("add-person", () => openModal(addPersonModal));
+dashboard.addEventListener("person-select", (event) => {
+  const personid = event.detail.person.id;
+  window.location.assign(routes["people-profile"].path + '?personId=' + encodeURIComponent(personid));
+});
 dashboard.addEventListener("add-item", () => {
   window.location.assign(routes.wishlist.path);
 });
