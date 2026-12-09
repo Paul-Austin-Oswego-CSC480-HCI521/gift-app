@@ -8,10 +8,10 @@ import "./gift-all-gifts.js";
 export default {
   title: "Custom Components/All Gifts",
   component: "gift-all-gifts",
-  render: ({ dates, loading, error }) => html`
-    <gift-all-gifts .dates=${dates} ?loading=${loading} error=${error}></gift-all-gifts>
+  render: ({ dates, loading, error, success }) => html`
+    <gift-all-gifts .dates=${dates} ?loading=${loading} error=${error} success=${success}></gift-all-gifts>
   `,
-  args: { dates: allGifts, loading: false, error: "" },
+  args: { dates: allGifts, loading: false, error: "", success: "" },
 };
 
 export const Default = {};
@@ -21,6 +21,8 @@ export const Empty = { args: { dates: [] } };
 export const Loading = { args: { dates: [], loading: true } };
 
 export const LoadError = { args: { dates: [], error: "Network request failed" } };
+
+export const GiftUpdated = { args: { success: '"Scarf" for Mom was updated.' } };
 
 const settle = async (canvasElement) => {
   const host = canvasElement.querySelector("gift-all-gifts");
@@ -62,6 +64,21 @@ export const FilterByStatus = {
       const radio = host.shadowRoot.querySelector('cds-radio-button[value="unpurchased"]');
       await userEvent.click(radio.shadowRoot.querySelector("label"));
       await waitFor(() => expect(people()).toEqual(["Mom"]));
+    });
+  },
+};
+
+export const DismissSuccess = {
+  args: GiftUpdated.args,
+  play: async ({ canvasElement, step }) => {
+    const host = await settle(canvasElement);
+
+    await step("closing the message removes it and leaves focus on the page", async () => {
+      const banner = host.shadowRoot.querySelector('[data-testid="all-gifts-success-banner"]');
+      await banner.updateComplete;
+      await userEvent.click(banner.shadowRoot.querySelector("button"));
+      await waitFor(() => expect(host.success).toBe(""));
+      await waitFor(() => expect(host.shadowRoot.activeElement).toBeTruthy());
     });
   },
 };

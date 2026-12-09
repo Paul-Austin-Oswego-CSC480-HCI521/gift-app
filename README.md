@@ -101,7 +101,9 @@ The Dashboard opens with a **Welcome\!** message and three summaries:
 - **Gifts to Buy** — gifts you still need to purchase, with their dates  
 - **My Wishlist** — things you would like to receive
 
-Quick actions on the Dashboard: **Add Person** and **Add Gift** open a window right there, and **Add Item** opens My Wish List. Each summary also has a **View all** link. The arrow beside a person opens their profile, and the arrow beside a wishlist item opens My Wish List.
+Quick actions on the Dashboard: **Add Person**, **Add Gift** and **Add Item** each open a window right there. Each summary also has a **View all** link. The arrow beside a person opens their profile, and the arrow beside a wishlist item opens My Wish List.
+
+**Add Item** adds to your own wish list: enter the item and its price, choose a **Priority** and **Status**, then click **Save item** (or **Cancel**). The window closes and the **My Wishlist** summary updates. If saving fails, the window stays open so you can try again.
 
 If you have not added anyone yet, the People area shows "Add a person to start tracking gifts."
 
@@ -134,7 +136,7 @@ A person's profile shows what you know about them and the gifts you have tracked
 
 Fields with no information show **Not provided**. Use **People** in the breadcrumb to return to the list.
 
-- Click **Add to Gift** to add an item to their list. In the window that opens, enter the item, then click **Save item** (or **Cancel**).
+- Click **Add Gift** to add an item to their list. In the window that opens, enter the item, then click **Save item** (or **Cancel**).
 - Enter a price and choose a **Status**. Both are saved, and a message confirms the gift was added. **Priority** and the **Added** date are not saved yet for other people's gifts.
 - To remove a person, click **Delete person** at the bottom of their profile, then **Delete person** again in the window that opens (or **Cancel** to keep them). This also deletes every gift on their list and cannot be undone.
 

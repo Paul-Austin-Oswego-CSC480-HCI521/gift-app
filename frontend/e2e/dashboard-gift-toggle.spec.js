@@ -80,7 +80,30 @@ test.describe("dashboard gift toggle", () => {
     // Verify the row is still visible
     await expect(giftRow).toBeVisible();
   });
+
+  test("announces the purchase, removes the row and keeps focus on the card", async ({ page }) => {
+    await mockApi(page);
+    // The shared mock gifts have no id, which the status endpoint needs, so this test stores its own.
+    const gift = { id: 7, name: "Pour-over coffee set", status: { stage: "updated" } };
+    await page.route(/\/user\/\d+$/, (route) =>
+      route.fulfill({ json: { fullName: "Test User", people: [{ id: 1, fullName: "Alex Rivera", gifts: [gift] }] } }),
+    );
+    await page.route(/\/user\/\d+\/gift\/7\/status$/, (route) => {
+      gift.status = route.request().postDataJSON();
+      return route.fulfill({ status: 204 });
+    });
+    await signIn(page);
+    await page.goto("/dashboard");
+
+    const checkbox = page.getByRole("checkbox", { name: "Mark Pour-over coffee set purchased" });
+    await checkbox.focus();
+    await page.keyboard.press("Space");
+
+    await expect(page.getByTestId("dashboard-success-banner")).toHaveAttribute(
+      "subtitle",
+      '"Pour-over coffee set" for Alex Rivera was updated as Purchased.',
+    );
+    await expect(checkbox).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add Gift" })).toBeFocused();
+  });
 });
-
-
-

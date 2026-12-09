@@ -22,7 +22,7 @@ const STATUS_FILTERS = {
 };
 
 // Figma "Upcoming Dates" frame (5:25841): title, three metric tiles, a search + filter toolbar, then
-// the gifts list with pagination. It renders what it is given (`dates`, `loading`, `error`) so
+// the gifts list with pagination. It renders what it is given (`dates`, `loading`, `error`, `success`) so
 // stories and tests need no network; the page script builds `dates` from the API. Row `date-edit`
 // events from the table bubble up unchanged.
 export class GiftAllGifts extends LitElement {
@@ -30,6 +30,7 @@ export class GiftAllGifts extends LitElement {
     dates: { type: Array },
     loading: { type: Boolean, reflect: true },
     error: { type: String },
+    success: { type: String },
     _query: { state: true },
     _status: { state: true },
     _filterOpen: { state: true },
@@ -107,11 +108,41 @@ export class GiftAllGifts extends LitElement {
     this.dates = [];
     this.loading = false;
     this.error = "";
+    this.success = "";
+    this._lastEdit = "";
     this._query = "";
     this._status = "all";
     this._filterOpen = false;
     this._page = 1;
     this._pageSize = PAGE_SIZES[0];
+  }
+
+  willUpdate(changed) {
+    // An edit can take a row out of the current filter; do not stay on a page that no longer exists.
+    if (changed.has("dates")) {
+      const pages = Math.max(1, Math.ceil(this._visibleDates().length / this._pageSize));
+      this._page = Math.min(this._page, pages);
+    }
+  }
+
+  /** Focuses a row's edit button, or the search box when that row is no longer listed. */
+  async focusEdit(rowId) {
+    this._lastEdit = rowId;
+    await this.updateComplete;
+    const table = this.renderRoot.querySelector("gift-dates-table");
+    await table?.updateComplete;
+    const button = [...(table?.shadowRoot.querySelectorAll("cds-icon-button") ?? [])].find(
+      (item) => item.getAttribute("data-testid") === `dates-row-${rowId}-edit-button`
+    );
+    const target = button ?? this.renderRoot.querySelector("cds-search");
+    await target?.updateComplete;
+    target?.focus();
+  }
+
+  // The close button had focus and goes away with the message, so put focus back on the edited row.
+  _dismissSuccess() {
+    this.success = "";
+    this.focusEdit(this._lastEdit);
   }
 
   _visibleDates() {
@@ -219,7 +250,25 @@ export class GiftAllGifts extends LitElement {
     const visible = this._visibleDates();
 
     return html`
-      <header class="page-header"><h1 data-testid="all-gifts-heading">All Gifts</h1></header>
+      <header class="page-header">
+        <h1 data-testid="all-gifts-heading">All Gifts</h1>
+        <!-- Always present, so screen readers announce what is added (WCAG 4.1.3). In the sticky
+             header, so it is also in view when the edited row is far down the list. -->
+        <div class="live-region" aria-live="polite" data-testid="all-gifts-live-region">
+          ${this.success
+            ? html`<cds-inline-notification
+                open
+                role="group"
+                data-testid="all-gifts-success-banner"
+                aria-label="Close notification"
+                kind="success"
+                title="Success"
+                subtitle=${this.success}
+                @cds-notification-closed=${this._dismissSuccess}
+              ></cds-inline-notification>`
+            : nothing}
+        </div>
+      </header>
 
       <div role="status" aria-live="polite" data-testid="all-gifts-loading">
         ${this.loading
