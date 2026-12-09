@@ -33,7 +33,8 @@ async function openPage(api) {
   await loadPage("./dashboard.js", {
     apiFetch: api.apiFetch,
     bodyHtml: '<gift-dashboard></gift-dashboard><gift-add-gift-modal id="add-gift-modal"></gift-add-gift-modal>'
-      + '<gift-add-person-modal id="add-person-modal"></gift-add-person-modal>',
+      + '<gift-add-person-modal id="add-person-modal"></gift-add-person-modal>'
+      + '<gift-wishlist-table id="add-item-modal" editor-only></gift-wishlist-table>',
   });
   const dashboard = document.querySelector("gift-dashboard");
   await vi.waitFor(() => expect(dashboard.user).not.toBeNull());
@@ -157,6 +158,33 @@ describe("dashboard add dialogs", () => {
     await modal.updateComplete;
     return { dashboard, modal };
   }
+
+  it("opens Add Item in place and prevents duplicate saves", async () => {
+    const pending = deferred();
+    const api = addApi(() => pending.promise);
+    const { dashboard, modal } = await openDialog(api, "add-item", "add-item-modal");
+    expect(modal.shadowRoot.querySelector("gift-modal")).not.toBeNull();
+    expect(modal.shadowRoot.querySelector("gift-tile")).toBeNull();
+    const focus = vi.spyOn(dashboard, "focusAddButton");
+    const item = { giftName: "Azul", value: "25.00", priority: "High", status: "Wanted" };
+    send(modal, "wishlist-save", item);
+    send(modal, "wishlist-save", item);
+    await settle();
+    expect(api.state.posts).toHaveLength(1);
+    expect(api.state.posts[0]).toMatchObject({ path: "/user/1/wished_items", body: { giftName: "Azul", value: "25.00", priority: "High" } });
+    pending.resolve({ id: 3 });
+    await vi.waitFor(() => expect(modal.shadowRoot.querySelector("gift-modal")).toBeNull());
+    expect(focus).toHaveBeenCalledWith("wishlist");
+  });
+
+  it("keeps Add Item open when saving fails", async () => {
+    const api = addApi(() => { throw httpError(500); });
+    const { modal } = await openDialog(api, "add-item", "add-item-modal");
+    send(modal, "wishlist-save", { giftName: "Azul", value: "25.00" });
+    await vi.waitFor(() => expect(modal.saveError).toContain("Could not add item"));
+    expect(modal.saving).toBe(false);
+    expect(modal.shadowRoot.querySelector("gift-modal")).not.toBeNull();
+  });
 
   it("opens Add Person on the dashboard, saves, closes, reloads and confirms", async () => {
     const api = addApi(() => ({ id: 2 }));
