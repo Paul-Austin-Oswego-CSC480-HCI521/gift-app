@@ -172,7 +172,12 @@ return focus to the control that opened it when it closes.
 
 A dialog used by more than one page gets its own component around the shell, which validates and
 emits a domain event while the page script saves: see `gift-add-person-modal` (People and Dashboard)
-and `gift-add-gift-modal` (Dashboard). Tests reach into dialogs with `test/modal.js` (unit) and
+and `gift-add-gift-modal` (Dashboard). The wish list item editor is the exception: it stays inside
+`gift-wishlist-table`, and the Dashboard reuses it with `<gift-wishlist-table editor-only>`, which
+renders no table. Call `openEditor()` to open it, and listen for `wishlist-save` (save, then call
+`closeEditor()`) and `editor-closed` (return focus to your own button).
+
+Tests reach into dialogs with `test/modal.js` (unit) and
 `renderedModal` in `stories/helpers/shadow.js` (stories); Playwright finds the test ids directly.
 
 ## Test hooks (`data-testid`)

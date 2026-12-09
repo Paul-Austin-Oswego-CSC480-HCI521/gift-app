@@ -6,12 +6,13 @@ import "../components/shared/gift-add-person-modal/gift-add-person-modal.js";
 import { createPerson } from "../api/people.js";
 import { postOnce } from "../api/idempotency.js";
 import { getUserId, clearAccessToken } from "../auth/token-store.js";
-import { routes } from "../config/routes.js";
+import "../components/gift-wishlist-table/gift-wishlist-table.js";
 import { giftUpdatedMessage } from "../components/gift-all-gifts/all-gifts-model.js";
-import { loadWishlist } from "../api/wishlist.js";
+import { loadWishlist, saveWishlistItem } from "../api/wishlist.js";
 
 const dashboard = document.querySelector("gift-dashboard");
 const addGiftModal = document.getElementById("add-gift-modal");
+const addItemModal = document.getElementById("add-item-modal");
 const addPersonModal = document.getElementById("add-person-modal");
 
 async function loadData() {
@@ -167,8 +168,27 @@ function openModal(modal) {
 dashboard.addEventListener("gift-toggle", toggleGift);
 dashboard.addEventListener("add-gift", () => openModal(addGiftModal));
 dashboard.addEventListener("add-person", () => openModal(addPersonModal));
-dashboard.addEventListener("add-item", () => {
-  window.location.assign(routes.wishlist.path);
+dashboard.addEventListener("add-item", () => addItemModal.openEditor());
+addItemModal.addEventListener("editor-closed", () => dashboard.focusAddButton("wishlist"));
+addItemModal.addEventListener("wishlist-save", async event => {
+  if (addItemModal.saving) return;
+  addItemModal.saving = true;
+  addItemModal.saveError = "";
+  try {
+    await saveWishlistItem(event.detail);
+  } catch (error) {
+    if (error.status === 401) {
+      clearAccessToken();
+      window.location.replace("/");
+    } else {
+      addItemModal.saveError = "Could not add item: " + error.message;
+    }
+    return;
+  } finally {
+    addItemModal.saving = false;
+  }
+  addItemModal.closeEditor();
+  await refreshWishlist();
 });
 dashboard.addEventListener("dashboard-reload", loadData);
 addGiftModal.addEventListener("gift-submit", addGift);
