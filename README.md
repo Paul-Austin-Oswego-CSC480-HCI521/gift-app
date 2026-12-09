@@ -101,7 +101,7 @@ The Dashboard opens with a **Welcome\!** message and three summaries:
 - **Gifts to Buy** — gifts you still need to purchase, with their dates  
 - **My Wishlist** — things you would like to receive
 
-Quick actions on the Dashboard: **Add Person** and **Add Gift** open a window right there, and **Add Item** opens My Wish List. Each summary also has a **View all** link.
+Quick actions on the Dashboard: **Add Person** and **Add Gift** open a window right there, and **Add Item** opens My Wish List. Each summary also has a **View all** link. The arrow beside a person opens their profile, and the arrow beside a wishlist item opens My Wish List.
 
 If you have not added anyone yet, the People area shows "Add a person to start tracking gifts."
 
