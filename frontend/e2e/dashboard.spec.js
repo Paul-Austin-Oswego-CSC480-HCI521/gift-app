@@ -118,3 +118,22 @@ test("Add Item saves and refreshes the dashboard wishlist", async ({ page }) => 
   await expect.poll(() => calls.filter(call => call.method === "GET" && call.path.endsWith("/wished_items")).length).toBeGreaterThan(1);
   expect(posts(calls).map(call => call.body)).toEqual([expect.objectContaining({ giftName: "Telescope", value: "25.00" })]);
 });
+
+test.describe("dashboard row arrows", () => {
+  test("a person's arrow opens that person's profile", async ({ page }) => {
+    const { calls } = await mockApi(page);
+    await signIn(page);
+    await page.goto("/dashboard");
+    // The second row, so a link that always opens the first person fails.
+    await page.getByTestId("dashboard-people-row-1-open-button").click();
+    await expect(page).toHaveURL(/\/gift-people-profile\?personId=2$/);
+    await expect.poll(() => calls.some((call) => call.method === "GET" && call.path.endsWith("/person/2"))).toBe(true);
+  });
+
+  test("a wishlist arrow opens My Wish List", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-wishlist-row-0-open-button").click();
+    await expect(page).toHaveURL(/\/my-wishlist$/);
+  });
+});

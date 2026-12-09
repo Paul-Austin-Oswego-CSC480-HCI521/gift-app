@@ -6,6 +6,7 @@ import "../components/shared/gift-add-person-modal/gift-add-person-modal.js";
 import { createPerson } from "../api/people.js";
 import { postOnce } from "../api/idempotency.js";
 import { getUserId, clearAccessToken } from "../auth/token-store.js";
+import { routes } from "../config/routes.js";
 import "../components/gift-wishlist-table/gift-wishlist-table.js";
 import { giftUpdatedMessage } from "../components/gift-all-gifts/all-gifts-model.js";
 import { loadWishlist, saveWishlistItem } from "../api/wishlist.js";
@@ -168,6 +169,13 @@ function openModal(modal) {
 dashboard.addEventListener("gift-toggle", toggleGift);
 dashboard.addEventListener("add-gift", () => openModal(addGiftModal));
 dashboard.addEventListener("add-person", () => openModal(addPersonModal));
+dashboard.addEventListener("person-select", (event) => {
+  const personid = event.detail.person.id;
+  window.location.assign(routes["people-profile"].path + '?personId=' + encodeURIComponent(personid));
+});
+dashboard.addEventListener("wishlist-select", () => {
+  window.location.assign(routes.wishlist.path);
+});
 dashboard.addEventListener("add-item", () => addItemModal.openEditor());
 addItemModal.addEventListener("editor-closed", () => dashboard.focusAddButton("wishlist"));
 addItemModal.addEventListener("wishlist-save", async event => {

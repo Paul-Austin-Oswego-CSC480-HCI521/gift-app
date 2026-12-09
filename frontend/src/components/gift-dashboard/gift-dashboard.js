@@ -215,6 +215,7 @@ export class GiftDashboard extends LitElement {
                 test-id="dashboard-people-row-${i}"
                 heading=${p.fullName ?? "Unnamed person"}
                 subtitle=${p.relationship ?? ""}
+                @item-select=${() => this._emit("person-select", { person: p })}
               ></dashboard-row>
             `
           )}
@@ -270,6 +271,7 @@ export class GiftDashboard extends LitElement {
                 test-id="dashboard-wishlist-row-${i}"
                 heading=${item.giftName}
                 subtitle=${item.status ?? ""}
+                @item-select=${() => this._emit("wishlist-select")}
               ></dashboard-row>
             `
           )}

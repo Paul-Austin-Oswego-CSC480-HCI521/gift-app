@@ -101,7 +101,7 @@ The Dashboard opens with a **Welcome\!** message and three summaries:
 - **Gifts to Buy** — gifts you still need to purchase, with their dates  
 - **My Wishlist** — things you would like to receive
 
-Quick actions on the Dashboard: **Add Person**, **Add Gift** and **Add Item** each open a window right there. Each summary also has a **View all** link.
+Quick actions on the Dashboard: **Add Person**, **Add Gift** and **Add Item** each open a window right there. Each summary also has a **View all** link. The arrow beside a person opens their profile, and the arrow beside a wishlist item opens My Wish List.
 
 **Add Item** adds to your own wish list: enter the item and its price, choose a **Priority** and **Status**, then click **Save item** (or **Cancel**). The window closes and the **My Wishlist** summary updates. If saving fails, the window stays open so you can try again.
 
