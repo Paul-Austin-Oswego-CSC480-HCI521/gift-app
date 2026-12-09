@@ -53,6 +53,7 @@ export class GiftDashboard extends LitElement {
     pendingGiftIds: { attribute: false },
     toggleError: { type: String },
     success: { type: String },
+    successCard: { type: String },
     wishlist: { attribute: false },
     wishlistError: { type: String },
   };
@@ -84,6 +85,7 @@ export class GiftDashboard extends LitElement {
     this.pendingGiftIds = [];
     this.toggleError = "";
     this.success = "";
+    this.successCard = "people"; // where focus goes when the success message is closed
     this.wishlist = [];
     this.wishlistError = "";
   }
@@ -143,6 +145,17 @@ export class GiftDashboard extends LitElement {
         : nothing}
 
       <div class="live-region" aria-live="polite" data-testid="dashboard-live-region">
+        ${this.toggleError
+          ? html`<cds-inline-notification
+              open
+              role="group"
+              data-testid="dashboard-toggle-error-banner" aria-label="Close notification"
+              kind="error"
+              title="Could not update gift"
+              subtitle=${this.toggleError}
+              @cds-notification-closed=${() => { this.toggleError = ""; }}
+            ></cds-inline-notification>`
+          : nothing}
         ${this.success
           ? html`<cds-inline-notification
               open
@@ -151,21 +164,10 @@ export class GiftDashboard extends LitElement {
               kind="success"
               title="Success"
               subtitle=${this.success}
-              @cds-notification-closed=${() => { this.success = ""; this.focusAddButton("people"); }}
+              @cds-notification-closed=${() => { this.success = ""; this.focusAddButton(this.successCard); }}
             ></cds-inline-notification>`
           : nothing}
       </div>
-
-      ${this.toggleError
-        ? html`<cds-inline-notification
-            open
-            data-testid="dashboard-toggle-error-banner" aria-label="Close notification"
-            kind="error"
-            title="Could not update gift"
-            subtitle=${this.toggleError}
-            @cds-notification-closed=${() => { this.toggleError = ""; }}
-          ></cds-inline-notification>`
-        : nothing}
 
       ${this.wishlistError
         ? html`<cds-inline-notification

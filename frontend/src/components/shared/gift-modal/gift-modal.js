@@ -96,6 +96,7 @@ export class GiftModal extends LitElement {
       font-size: var(--cds-heading-04-font-size, 1.5rem);
       line-height: 1.25;
       font-weight: 400;
+      overflow-wrap: anywhere; /* a heading can carry a user's own text, such as a gift name */
     }
 
     cds-modal-body {

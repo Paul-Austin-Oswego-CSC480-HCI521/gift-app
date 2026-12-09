@@ -59,8 +59,15 @@ export class GiftDatesTable extends LitElement {
       color: var(--cds-icon-interactive);
     }
 
+    /* Details takes all the spare width, so the status and edit columns stay put when filtering or
+       paging changes which rows are shown. */
+    cds-table-cell.details-cell {
+      inline-size: 100%;
+    }
+
     cds-table-cell.status-cell {
       text-align: end;
+      white-space: nowrap;
     }
 
     .visually-hidden {
@@ -81,6 +88,7 @@ export class GiftDatesTable extends LitElement {
       align-items: center;
       justify-content: center;
       block-size: 5.4375rem;
+      inline-size: 5.4375rem; /* holds the column open; details would otherwise squeeze it */
       background: var(--cds-layer-accent-01);
       color: var(--card-heading);
       font-size: var(--cds-heading-03-font-size, 1.25rem);
@@ -93,6 +101,11 @@ export class GiftDatesTable extends LitElement {
       font-size: var(--cds-label-01-font-size, 0.75rem);
       line-height: var(--cds-label-01-line-height, 1rem);
       letter-spacing: var(--cds-label-01-letter-spacing, 0.32px);
+    }
+
+    .occasion {
+      display: block;
+      inline-size: 5.4375rem;
     }
 
     .occasion-icon {
@@ -119,6 +132,8 @@ export class GiftDatesTable extends LitElement {
       flex-direction: column;
       align-items: flex-end;
       gap: var(--cds-spacing-02, 0.25rem);
+      /* Room for the widest status, "Purchased on Wed, Sep 30, 2026" with its icon. */
+      min-inline-size: 13rem;
     }
 
     .purchase-date {
@@ -126,6 +141,22 @@ export class GiftDatesTable extends LitElement {
       align-items: center;
       gap: var(--cds-spacing-02, 0.25rem);
       color: var(--cds-text-secondary);
+    }
+
+    /* Narrow screens have no width to reserve. */
+    @media (max-width: 42rem) {
+      .days,
+      .occasion {
+        inline-size: auto;
+      }
+
+      .status {
+        min-inline-size: 0;
+      }
+
+      cds-table-cell.status-cell {
+        white-space: normal;
+      }
     }
   `;
 
@@ -162,9 +193,9 @@ export class GiftDatesTable extends LitElement {
           </span>
         </cds-table-cell>
         <cds-table-cell class="occasion-cell" aria-label=${occasion.name ?? "Occasion"}>
-          ${this._occasionIcon(occasion.category)}
+          <span class="occasion">${this._occasionIcon(occasion.category)}</span>
         </cds-table-cell>
-        <cds-table-cell>
+        <cds-table-cell class="details-cell">
           <span class="details">
             <span class="details__person">${date.person}</span>
             <span class="details__meta">${date.giftName}</span>
