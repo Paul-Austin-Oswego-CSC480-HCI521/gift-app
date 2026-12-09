@@ -150,7 +150,7 @@ export class GiftAddGiftModal extends LitElement {
         name="person-id"
         title-text="Who is this gift for?"
         label="Choose a person"
-        direction="bottom"
+        direction="top"
         ?invalid=${Boolean(this._errors.person)}
         invalid-text=${this._errors.person ?? ""}
         @cds-dropdown-selected=${(event) => this._selectPerson(event.detail.item.value)}
