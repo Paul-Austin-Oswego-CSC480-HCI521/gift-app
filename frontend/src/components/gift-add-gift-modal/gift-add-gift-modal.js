@@ -55,6 +55,7 @@ export class GiftAddGiftModal extends LitElement {
     const link = field("gift-link").value.trim();
     const quantity = Number(field("quantity").value) || 1;
     const occasion = field("occasion").value.trim();
+    const date = field("date").value.trim();
     const status = field("status").value;
 
     const errors = {};
@@ -75,7 +76,9 @@ export class GiftAddGiftModal extends LitElement {
           link,
           quantity,
           status: { stage: STAGES[status] ?? status },
-          occasion: occasion ? { name: occasion } : undefined,
+          occasion: occasion || date
+              ? { name: occasion || undefined, date: date || undefined }
+              : undefined,
         },
       },
       bubbles: true,
@@ -132,6 +135,14 @@ export class GiftAddGiftModal extends LitElement {
         placeholder="Enter the occasion"
         size="lg"
         type="text"
+      ></cds-text-input>
+
+      <cds-text-input
+        data-testid="gift-modal-date-input"
+        name="date"
+        label="Occasion Date"
+        size="lg"
+        type="date"
       ></cds-text-input>
 
       <cds-dropdown
