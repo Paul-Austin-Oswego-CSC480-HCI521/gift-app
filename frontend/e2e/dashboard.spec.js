@@ -84,6 +84,22 @@ test.describe("adding from the dashboard", () => {
     expect(posts(calls)[0].body).toMatchObject({ name: "Telescope", status: { stage: "updated" } });
   });
 
+  test("Add Gift sends the occasion and its date", async ({ page }) => {
+    const { calls } = await mockApi(page);
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.getByTestId("dashboard-gifts-add-button").click();
+    await page.getByTestId("gift-modal-name-input").locator("input").fill("Telescope");
+    await page.getByTestId("gift-modal-occasion-input").locator("input").fill("Birthday");
+    await page.getByTestId("gift-modal-date-input").locator("input").fill("2027-01-15");
+    await page.getByTestId("gift-modal-person-dropdown").click();
+    await page.locator('[data-testid^="gift-modal-person-option-"]').first().click();
+    await page.getByTestId("gift-modal-submit-button").click();
+
+    await expect(page.getByTestId("gift-modal-dialog")).toHaveCount(0);
+    expect(posts(calls)[0].body.occasion).toEqual({ name: "Birthday", date: "2027-01-15" });
+  });
+
   test("a failed Add Gift keeps the dialog open with the reason", async ({ page }) => {
     await mockApi(page, { addGift: { status: 500, body: {} } });
     await addGift(page);
